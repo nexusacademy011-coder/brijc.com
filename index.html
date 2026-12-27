@@ -280,8 +280,8 @@
         { id: 'p-2', username: 'peserta02', password: '123', nama_lengkap: 'Siti Rahmawati', asal_instansi: 'Pemerintah Provinsi', status: 'aktif', created_at: new Date().toISOString() }
       ],
       paket_to: [
-        { id: 'pkt-1', judul: 'Try Out SKD Nasional #01', deskripsi: 'Simulasi lengkap TWK, TIU, dan TKP sesuai standar BKN terbaru.', tipe: 'TO_SKD', kategori: 'ALL', subbab: null, durasi_menit: 100, is_active: true, created_at: new Date().toISOString() },
-        { id: 'pkt-2', judul: 'Latihan Subbab TIU: Numerik & Tabel', deskripsi: 'Fokus berhitung cepat, pecahan LaTeX, dan analisis tabel data.', tipe: 'LATIHAN_SUBBAB', kategori: 'TIU', subbab: 'Numerik & Aljabar', durasi_menit: 30, is_active: true, created_at: new Date().toISOString() }
+        { id: 'pkt-1', judul: 'Try Out SKD Nasional #01', deskripsi: 'Simulasi lengkap TWK, TIU, dan TKP sesuai standar BKN terbaru.', tipe: 'TO_SKD', kategori: 'ALL', subbab: null, youtube_url: null, drive_url: null, durasi_menit: 100, is_active: true, created_at: new Date().toISOString() },
+        { id: 'pkt-2', judul: 'Latihan Subbab TIU: Numerik & Tabel', deskripsi: 'Fokus berhitung cepat, pecahan LaTeX, dan analisis tabel data.', tipe: 'LATIHAN_SUBBAB', kategori: 'TIU', subbab: 'Numerik & Aljabar', youtube_url: 'https://www.youtube.com/results?search_query=TIU+Numerik+CPNS', drive_url: null, durasi_menit: 30, is_active: true, created_at: new Date().toISOString() }
       ],
       soal: [
         {
@@ -344,6 +344,7 @@
           file_pdf_data: 'data:text/plain;base64,' + btoa('Contoh file PDF Materi TWK BRIJ ACADEMY (Mode Preview).'),
           file_word_nama: 'Ringkasan_TWK_Pilar_Negara.docx',
           file_word_data: 'data:text/plain;base64,' + btoa('Contoh file Word Materi TWK BRIJ ACADEMY (Mode Preview).'),
+          cbt_url: null,
           created_at: new Date().toISOString()
         },
         {
@@ -356,6 +357,7 @@
           file_pdf_data: 'data:text/plain;base64,' + btoa('Contoh file PDF Materi TIU BRIJ ACADEMY (Mode Preview).'),
           file_word_nama: null,
           file_word_data: null,
+          cbt_url: null,
           created_at: new Date().toISOString()
         }
       ],
@@ -440,10 +442,16 @@ CREATE TABLE IF NOT EXISTS public.paket_to (
   tipe TEXT NOT NULL DEFAULT 'TO_SKD' CHECK (tipe IN ('TO_SKD', 'LATIHAN_SUBBAB')),
   kategori TEXT NOT NULL DEFAULT 'ALL' CHECK (kategori IN ('ALL', 'TWK', 'TIU', 'TKP')),
   subbab TEXT,
+  youtube_url TEXT,
+  drive_url TEXT,
   durasi_menit INT NOT NULL DEFAULT 100,
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Pastikan kolom youtube_url & drive_url tersedia jika tabel paket_to sudah dibuat sebelumnya
+ALTER TABLE public.paket_to ADD COLUMN IF NOT EXISTS youtube_url TEXT;
+ALTER TABLE public.paket_to ADD COLUMN IF NOT EXISTS drive_url TEXT;
 
 -- 3. Tabel Bank Soal (Support HTML, URL Gambar Storage, Tabel, LaTeX Tegak)
 CREATE TABLE IF NOT EXISTS public.soal (
@@ -475,8 +483,12 @@ CREATE TABLE IF NOT EXISTS public.materi (
   file_pdf_data TEXT,
   file_word_nama TEXT,
   file_word_data TEXT,
+  cbt_url TEXT,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Pastikan kolom cbt_url tersedia jika tabel materi sudah dibuat sebelumnya
+ALTER TABLE public.materi ADD COLUMN IF NOT EXISTS cbt_url TEXT;
 
 -- 5. Tabel Hasil Ujian
 CREATE TABLE IF NOT EXISTS public.hasil_ujian (
@@ -557,6 +569,147 @@ WITH CHECK (bucket_id = 'soal-images');`;
         .replace(/'/g, '&#39;');
     }
 
+    function sanitizeExternalUrl(url) {
+      if (!url) return null;
+      let clean = String(url).trim();
+      if (!clean) return null;
+      if (!/^https?:\/\//i.test(clean)) {
+        if (/^(www\.|(youtube\.com|youtu\.be|m\.youtube\.com|drive\.google\.com|docs\.google\.com)\b)/i.test(clean)) {
+          clean = 'https://' + clean;
+        } else {
+          return null;
+        }
+      }
+      try {
+        const parsed = new URL(clean);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    let activeYtPlayer = null;
+    let ytApiPromise = null;
+
+    function extractYouTubeVideoId(url) {
+      if (!url) return null;
+      try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        if (host === 'youtu.be') {
+          return u.pathname.slice(1).split('/')[0] || null;
+        }
+        if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+          if (u.pathname === '/watch') return u.searchParams.get('v');
+          const match = u.pathname.match(/^\/(embed|shorts|live)\/([^/?#]+)/);
+          if (match) return match[2];
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function loadYouTubeIframeApi() {
+      if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+      if (ytApiPromise) return ytApiPromise;
+      ytApiPromise = new Promise((resolve) => {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prev === 'function') prev();
+          resolve(window.YT);
+        };
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(tag);
+      });
+      return ytApiPromise;
+    }
+
+    async function openYouTubeModal(url, title = 'Video Pembelajaran') {
+      const videoId = extractYouTubeVideoId(url);
+      if (!videoId) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      openModal(title, `
+        <div class="space-y-3">
+          <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-yellow-400/25">
+            <div id="brij-yt-player" class="w-full h-full"></div>
+
+            <!-- Overlay saat PAUSE agar rak "Video Lainnya" YouTube tertutup -->
+            <div id="brij-yt-pause-overlay" class="hidden absolute inset-0 z-10 bg-zinc-950/90 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-4 text-center">
+              <p class="text-sm font-bold text-white">Video Dijeda</p>
+              <button type="button" id="btn-yt-resume" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-sm font-extrabold shadow-lg">
+                <i data-lucide="play" class="w-4 h-4"></i> Lanjutkan Video
+              </button>
+            </div>
+
+            <!-- Overlay saat SELESAI agar grid rekomendasi akhir video YouTube tidak muncul -->
+            <div id="brij-yt-end-overlay" class="hidden absolute inset-0 z-10 bg-zinc-950/95 backdrop-blur-sm flex flex-col items-center justify-center gap-3 p-4 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-yellow-400/20 text-yellow-400 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+              </div>
+              <p class="text-base font-display font-bold text-white">Video Selesai Diputar</p>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-yt-replay" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Putar Ulang
+                </button>
+                <button type="button" id="btn-yt-close-end" class="px-4 py-2 rounded-xl border border-white/25 text-white hover:bg-white/10 text-xs font-bold">
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-300 text-center">Mode fokus BRIJ ACADEMY aktif &mdash; rekomendasi video lain disembunyikan.</p>
+        </div>
+      `, 'max-w-3xl');
+
+      const YT = await loadYouTubeIframeApi();
+      const pauseOverlay = document.getElementById('brij-yt-pause-overlay');
+      const endOverlay = document.getElementById('brij-yt-end-overlay');
+
+      if (!document.getElementById('brij-yt-player')) return;
+
+      activeYtPlayer = new YT.Player('brij-yt-player', {
+        host: 'https://www.youtube-nocookie.com',
+        videoId,
+        playerVars: {
+          autoplay: 1,
+          rel: 0,
+          modestbranding: 1,
+          iv_load_policy: 3,
+          playsinline: 1
+        },
+        events: {
+          onStateChange: (ev) => {
+            if (!pauseOverlay || !endOverlay) return;
+            if (ev.data === YT.PlayerState.PLAYING) {
+              pauseOverlay.classList.add('hidden');
+              endOverlay.classList.add('hidden');
+            } else if (ev.data === YT.PlayerState.PAUSED) {
+              endOverlay.classList.add('hidden');
+              pauseOverlay.classList.remove('hidden');
+            } else if (ev.data === YT.PlayerState.ENDED) {
+              pauseOverlay.classList.add('hidden');
+              endOverlay.classList.remove('hidden');
+            }
+          }
+        }
+      });
+
+      document.getElementById('btn-yt-resume').onclick = () => {
+        pauseOverlay.classList.add('hidden');
+        activeYtPlayer?.playVideo();
+      };
+      document.getElementById('btn-yt-replay').onclick = () => {
+        endOverlay.classList.add('hidden');
+        activeYtPlayer?.seekTo(0);
+        activeYtPlayer?.playVideo();
+      };
+      document.getElementById('btn-yt-close-end').onclick = closeModal;
+    }
+
     function applyTheme(theme) {
       state.theme = theme;
       localStorage.setItem('brij_theme', theme);
@@ -622,6 +775,10 @@ WITH CHECK (bucket_id = 'soal-images');`;
     }
 
     function closeModal() {
+      if (activeYtPlayer && typeof activeYtPlayer.destroy === 'function') {
+        try { activeYtPlayer.destroy(); } catch (e) {}
+        activeYtPlayer = null;
+      }
       const container = document.getElementById('brij-modal-container');
       container.classList.add('hidden');
       container.classList.remove('flex');
@@ -1132,7 +1289,19 @@ WITH CHECK (bucket_id = 'soal-images');`;
       const validKat = ['TWK', 'TIU', 'TKP'].includes(kat) ? kat : defaultKat;
       let bobot = raw.bobot_tkp || raw.bobot || { A: 5, B: 4, C: 3, D: 2, E: 1 };
       if (typeof bobot === 'string') {
-        try { bobot = JSON.parse(bobot); } catch (e) { bobot = { A: 5, B: 4, C: 3, D: 2, E: 1 }; }
+        try {
+          bobot = JSON.parse(bobot);
+        } catch (e) {
+          const parsedBobot = { A: 5, B: 4, C: 3, D: 2, E: 1 };
+          let foundPair = false;
+          const pairRe = /\b([A-E])\s*[:=]\s*([1-5])\b/gi;
+          let pm;
+          while ((pm = pairRe.exec(bobot)) !== null) {
+            parsedBobot[pm[1].toUpperCase()] = parseInt(pm[2], 10);
+            foundPair = true;
+          }
+          bobot = foundPair ? parsedBobot : { A: 5, B: 4, C: 3, D: 2, E: 1 };
+        }
       }
       return {
         kategori: validKat,
@@ -1332,9 +1501,25 @@ WITH CHECK (bucket_id = 'soal-images');`;
 
       const optPrefixRegex = /^(?:\s*<(?:strong|b|em|i|span|u)[^>]*>)*\s*([A-E])\s*[\.\)]\s*(?:<\/(?:strong|b|em|i|span|u)>\s*)*([\s\S]*)$/i;
       const qNumPrefixRegex = /^(?:\s*<(?:strong|b|em|i|span|u)[^>]*>)*\s*(\d{1,3})\s*[\.\)](?!\d)\s*(?:<\/(?:strong|b|em|i|span|u)>\s*)*([\s\S]*)$/i;
-      const kunciPrefixRegex = /^(?:\s*<(?:strong|b|em|i|span|u)[^>]*>)*\s*(?:Kunci(?:\s+Jawaban)?|Jawaban(?:\s+Benar)?)\s*(?:<\/(?:strong|b|em|i|span|u)>\s*)*[:=]\s*(?:<(?:strong|b|em|i|span|u)[^>]*>\s*)*([A-E])\b([\s\S]*)$/i;
+      const kunciHeaderRegex = /^(?:\s*<(?:strong|b|em|i|span|u)[^>]*>)*\s*(?:Kunci(?:\s+Jawaban)?|Jawaban(?:\s+Benar)?|Bobot(?:\s+TKP)?)\s*(?:<\/(?:strong|b|em|i|span|u)>\s*)*[:=]\s*([\s\S]*)$/i;
+      const tkpPairRegex = /\b([A-E])\s*[:=]\s*([1-5])\b/gi;
       const pembPrefixRegex = /^(?:\s*<(?:strong|b|em|i|span|u)[^>]*>)*\s*Pembahasan\s*(?:<\/(?:strong|b|em|i|span|u)>\s*)*[:=]?\s*(?:<\/(?:strong|b|em|i|span|u)>\s*)*([\s\S]*)$/i;
       const katPrefixRegex = /^(?:\s*<(?:strong|b|em|i|span|u)[^>]*>)*\s*Kategori\s*(?:<\/(?:strong|b|em|i|span|u)>\s*)*[:=]\s*(?:<[^>]+>\s*)*(TWK|TIU|TKP)\b/i;
+
+      const applyTkpPairs = (textStr) => {
+        let matched = false;
+        let m;
+        tkpPairRegex.lastIndex = 0;
+        while ((m = tkpPairRegex.exec(textStr)) !== null) {
+          const letter = m[1].toUpperCase();
+          const score = parseInt(m[2], 10);
+          currentQ.bobot_tkp[letter] = score;
+          currentQ.kategori = 'TKP';
+          if (score === 5) currentQ.kunci_jawaban = letter;
+          matched = true;
+        }
+        return matched;
+      };
 
       for (const unit of units) {
         if (unit.type === 'SOAL_START') {
@@ -1355,12 +1540,15 @@ WITH CHECK (bucket_id = 'soal-images');`;
         }
 
         const raw = unit.html;
+        const plain = stripTags(raw);
+
         if (unit.isBlock) {
+          if (section === 'kunci' && applyTkpPairs(plain)) {
+            continue;
+          }
           appendToSection(raw);
           continue;
         }
-
-        const plain = stripTags(raw);
 
         const katMatch = raw.match(katPrefixRegex);
         if (katMatch && plain.length < 30) {
@@ -1379,12 +1567,19 @@ WITH CHECK (bucket_id = 'soal-images');`;
           continue;
         }
 
-        const kunciMatch = raw.match(kunciPrefixRegex);
+        const kunciMatch = raw.match(kunciHeaderRegex);
         if (kunciMatch) {
           ensureQ();
-          currentQ.kunci_jawaban = kunciMatch[1].toUpperCase();
-          const rest = (kunciMatch[2] || '').trim();
-          const inlinePemb = rest.match(/Pembahasan\s*[:=]\s*([\s\S]*)$/i);
+          section = 'kunci';
+          const restRaw = (kunciMatch[1] || '').trim();
+          const restPlain = stripTags(restRaw);
+
+          if (!applyTkpPairs(restPlain)) {
+            const singleKey = restPlain.match(/^([A-E])\b/i);
+            if (singleKey) currentQ.kunci_jawaban = singleKey[1].toUpperCase();
+          }
+
+          const inlinePemb = restRaw.match(/Pembahasan\s*[:=]\s*([\s\S]*)$/i);
           if (inlinePemb) {
             section = 'pembahasan';
             if (hasRichContent(inlinePemb[1])) {
@@ -1394,9 +1589,19 @@ WITH CHECK (bucket_id = 'soal-images');`;
           continue;
         }
 
+        if (section === 'kunci') {
+          if (applyTkpPairs(plain)) {
+            continue;
+          }
+          if (/^[A-E]$/i.test(plain)) {
+            currentQ.kunci_jawaban = plain.toUpperCase();
+            continue;
+          }
+        }
+
         const qNumMatch = raw.match(qNumPrefixRegex);
         if (qNumMatch) {
-          const alreadyHasOptsOrDone = currentQ && (hasAnyOption(currentQ) || hasRichContent(currentQ.pembahasan_html) || section === 'pembahasan');
+          const alreadyHasOptsOrDone = currentQ && (hasAnyOption(currentQ) || hasRichContent(currentQ.pembahasan_html) || section === 'pembahasan' || section === 'kunci');
           const isEmptyCurrent = !currentQ || (!hasRichContent(currentQ.pertanyaan_html) && !hasAnyOption(currentQ));
           if (alreadyHasOptsOrDone || isEmptyCurrent) {
             pushCurrent();
@@ -1985,6 +2190,19 @@ WITH CHECK (bucket_id = 'soal-images');`;
                       <h3 class="font-display font-bold text-base leading-snug text-zinc-950 dark:text-white">${escapeHtml(pkt.judul)}</h3>
                       ${pkt.subbab ? `<p class="text-xs font-bold text-yellow-700 dark:text-yellow-400">Subbab: ${escapeHtml(pkt.subbab)}</p>` : ''}
                       <p class="text-xs text-zinc-600 dark:text-white/85 line-clamp-2">${escapeHtml(pkt.deskripsi || '-')}</p>
+                      ${(sanitizeExternalUrl(pkt.youtube_url) || sanitizeExternalUrl(pkt.drive_url)) ? `
+                        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          ${sanitizeExternalUrl(pkt.youtube_url) ? `
+                            <button type="button" data-play-yt="${escapeHtml(sanitizeExternalUrl(pkt.youtube_url))}" data-yt-title="${escapeHtml(pkt.judul)}"
+                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/15 hover:bg-rose-600/25 text-rose-600 dark:text-rose-300 border border-rose-500/30 text-[11px] font-bold transition-all w-fit">
+                              <i data-lucide="youtube" class="w-3.5 h-3.5"></i> Video YouTube
+                            </button>` : ''}
+                          ${sanitizeExternalUrl(pkt.drive_url) ? `
+                            <a href="${escapeHtml(sanitizeExternalUrl(pkt.drive_url))}" target="_blank" rel="noopener noreferrer"
+                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-600/15 hover:bg-sky-600/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 text-[11px] font-bold transition-all w-fit">
+                              <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> Materi Drive
+                            </a>` : ''}
+                        </div>` : ''}
                     </div>
 
                     <div class="space-y-3 pt-3 border-t border-zinc-200 dark:border-white/15">
@@ -2037,6 +2255,9 @@ WITH CHECK (bucket_id = 'soal-images');`;
         };
       });
 
+      main.querySelectorAll('[data-play-yt]').forEach(btn => {
+        btn.onclick = () => openYouTubeModal(btn.dataset.playYt, btn.dataset.ytTitle);
+      });
       main.querySelectorAll('[data-edit-paket]').forEach(btn => {
         btn.onclick = () => openPaketModal(state.paket_to.find(x => x.id === btn.dataset.editPaket));
       });
@@ -2099,6 +2320,22 @@ WITH CHECK (bucket_id = 'soal-images');`;
               </select>
             </div>
           </div>
+          <div id="wrap-pkt-youtube" class="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/25 space-y-1.5">
+            <label class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
+              <i data-lucide="youtube" class="w-4 h-4"></i> Tautan Link YouTube (Opsional — Try Out &amp; Subbab)
+            </label>
+            <input type="url" id="pkt-youtube" value="${escapeHtml(existing?.youtube_url || '')}" placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-white/20 text-sm" />
+            <p class="text-[11px] text-zinc-500 dark:text-white/75">Tautan video pembelajaran/pembahasan YouTube untuk paket Try Out SKD maupun Latihan Per Subbab.</p>
+          </div>
+          <div id="wrap-pkt-drive" class="p-3.5 rounded-2xl bg-sky-500/5 border border-sky-500/25 space-y-1.5">
+            <label class="flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400">
+              <i data-lucide="hard-drive" class="w-4 h-4"></i> Tautan Materi Google Drive (Opsional — Try Out &amp; Subbab)
+            </label>
+            <input type="url" id="pkt-drive" value="${escapeHtml(existing?.drive_url || '')}" placeholder="https://drive.google.com/file/d/... atau https://drive.google.com/drive/folders/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-white/20 text-sm" />
+            <p class="text-[11px] text-zinc-500 dark:text-white/75">Tautan file/folder materi dari Google Drive yang dapat diakses peserta pada paket Try Out maupun Subbab.</p>
+          </div>
           <div>
             <label class="block text-xs font-bold mb-1">Deskripsi</label>
             <textarea id="pkt-desk" rows="2" placeholder="Keterangan singkat paket..."
@@ -2113,11 +2350,26 @@ WITH CHECK (bucket_id = 'soal-images');`;
       document.getElementById('form-paket').onsubmit = async (e) => {
         e.preventDefault();
         try {
+          const tipe = document.getElementById('pkt-tipe').value;
+          const rawYt = document.getElementById('pkt-youtube').value.trim();
+          const ytUrl = sanitizeExternalUrl(rawYt);
+          if (rawYt && !ytUrl) {
+            showToast('Format tautan YouTube tidak valid. Gunakan awalan https://', 'warning');
+            return;
+          }
+          const rawDrive = document.getElementById('pkt-drive').value.trim();
+          const driveUrl = sanitizeExternalUrl(rawDrive);
+          if (rawDrive && !driveUrl) {
+            showToast('Format tautan Google Drive tidak valid. Gunakan awalan https://', 'warning');
+            return;
+          }
           await db.savePaket({
             judul: document.getElementById('pkt-judul').value.trim(),
-            tipe: document.getElementById('pkt-tipe').value,
+            tipe,
             kategori: document.getElementById('pkt-kat').value,
             subbab: document.getElementById('pkt-subbab').value.trim() || null,
+            youtube_url: ytUrl,
+            drive_url: driveUrl,
             durasi_menit: parseInt(document.getElementById('pkt-durasi').value, 10) || 100,
             deskripsi: document.getElementById('pkt-desk').value.trim(),
             is_active: document.getElementById('pkt-active').value === 'true'
@@ -2474,7 +2726,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
         list.innerHTML = state.importPreview.map((item, i) => `
           <div class="p-3 rounded-xl border border-zinc-200 dark:border-white/15 bg-white/70 dark:bg-zinc-900 text-xs space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-zinc-900 dark:text-yellow-400">#${i + 1} ${item.kategori} — Kunci: ${item.kunci_jawaban}</span>
+              <span class="font-bold text-zinc-900 dark:text-yellow-400">#${i + 1} ${item.kategori} — ${item.kategori === 'TKP' ? 'Bobot: ' + ['A', 'B', 'C', 'D', 'E'].map(k => `${k}=${item.bobot_tkp?.[k] ?? 1}`).join(', ') : 'Kunci: ' + item.kunci_jawaban}</span>
             </div>
             <div class="rich-content dark:text-white">${item.pertanyaan_html}</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-zinc-700 dark:text-white/90">
@@ -2641,6 +2893,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
                     <div class="flex flex-wrap gap-2 pt-1">
                       ${m.file_pdf_data ? `<span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11px] font-bold inline-flex items-center gap-1"><i data-lucide="file-text" class="w-3 h-3"></i> ${escapeHtml(m.file_pdf_nama || 'Materi.pdf')}</span>` : ''}
                       ${m.file_word_data ? `<span class="px-2.5 py-1 rounded-lg bg-yellow-400/20 text-zinc-900 dark:text-yellow-300 text-[11px] font-bold inline-flex items-center gap-1"><i data-lucide="file-type-2" class="w-3 h-3"></i> ${escapeHtml(m.file_word_nama || 'Materi.docx')}</span>` : ''}
+                      ${sanitizeExternalUrl(m.cbt_url) ? `<a href="${escapeHtml(sanitizeExternalUrl(m.cbt_url))}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-all"><i data-lucide="external-link" class="w-3 h-3"></i> Link CBT</a>` : ''}
                     </div>
                   </div>
                   <div class="flex items-center gap-2 pt-3 border-t border-zinc-200 dark:border-white/15">
@@ -2703,6 +2956,14 @@ WITH CHECK (bucket_id = 'soal-images');`;
               ${existing?.file_word_nama ? `<p class="text-[11px] text-zinc-500 dark:text-white/75 truncate">Saat ini: ${escapeHtml(existing.file_word_nama)}</p>` : ''}
             </div>
           </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/25 space-y-1.5">
+            <label class="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+              <i data-lucide="external-link" class="w-4 h-4"></i> Tautan Link CBT (Opsional)
+            </label>
+            <input type="url" id="m-cbt-url" value="${escapeHtml(existing?.cbt_url || '')}" placeholder="https://..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-white/20 text-sm" />
+            <p class="text-[11px] text-zinc-500 dark:text-white/75">Tautan CBT terkait materi ini yang dapat langsung dibuka peserta pada menu Materi.</p>
+          </div>
           <div class="flex justify-end pt-2">
             <button type="submit" id="btn-save-materi" class="px-5 py-2.5 rounded-xl bg-zinc-950 dark:bg-yellow-400 text-yellow-400 dark:text-zinc-950 text-sm font-bold shadow">Simpan Materi</button>
           </div>
@@ -2740,6 +3001,15 @@ WITH CHECK (bucket_id = 'soal-images');`;
             }
           }
 
+          const rawCbt = document.getElementById('m-cbt-url').value.trim();
+          const cbtUrl = sanitizeExternalUrl(rawCbt);
+          if (rawCbt && !cbtUrl) {
+            showToast('Format tautan Link CBT tidak valid. Gunakan awalan https://', 'warning');
+            btn.disabled = false;
+            btn.textContent = 'Simpan Materi';
+            return;
+          }
+
           await db.saveMateri({
             kategori: document.getElementById('m-kat').value,
             subbab: document.getElementById('m-subbab').value.trim(),
@@ -2748,7 +3018,8 @@ WITH CHECK (bucket_id = 'soal-images');`;
             file_pdf_nama: pdfNama,
             file_pdf_data: pdfData,
             file_word_nama: wordNama,
-            file_word_data: wordData
+            file_word_data: wordData,
+            cbt_url: cbtUrl
           }, existing?.id || null);
 
           closeModal();
@@ -3125,6 +3396,8 @@ WITH CHECK (bucket_id = 'soal-images');`;
             <div class="grid sm:grid-cols-2 gap-4">
               ${pakets.map(pkt => {
                 const jmlSoal = state.soal.filter(s => s.paket_id === pkt.id).length;
+                const ytUrl = sanitizeExternalUrl(pkt.youtube_url);
+                const driveUrl = sanitizeExternalUrl(pkt.drive_url);
                 return `
                   <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border-l-4 border-l-yellow-400">
                     <div class="space-y-2">
@@ -3135,11 +3408,23 @@ WITH CHECK (bucket_id = 'soal-images');`;
                       <h3 class="font-display font-bold text-lg">${escapeHtml(pkt.judul)}</h3>
                       <p class="text-xs text-zinc-600 dark:text-zinc-300">${escapeHtml(pkt.deskripsi || '-')}</p>
                     </div>
-                    <div class="flex items-center justify-between pt-3 border-t border-zinc-200 dark:border-white/15">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-200 dark:border-white/15">
                       <span class="text-xs font-semibold">${jmlSoal} Soal Tersedia</span>
-                      <button type="button" data-start-paket="${pkt.id}" ${jmlSoal === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-zinc-950 dark:bg-yellow-400 hover:brightness-110 disabled:opacity-40 text-yellow-400 dark:text-zinc-950 text-xs font-extrabold shadow">
-                        Mulai Try Out
-                      </button>
+                      <div class="flex flex-wrap items-center gap-2">
+                        ${driveUrl ? `
+                          <a href="${escapeHtml(driveUrl)}" target="_blank" rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow transition-all">
+                            <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> Materi Drive
+                          </a>` : ''}
+                        ${ytUrl ? `
+                          <button type="button" data-play-yt="${escapeHtml(ytUrl)}" data-yt-title="${escapeHtml(pkt.judul)}"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition-all">
+                            <i data-lucide="youtube" class="w-3.5 h-3.5"></i> Video YouTube
+                          </button>` : ''}
+                        <button type="button" data-start-paket="${pkt.id}" ${jmlSoal === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-zinc-950 dark:bg-yellow-400 hover:brightness-110 disabled:opacity-40 text-yellow-400 dark:text-zinc-950 text-xs font-extrabold shadow">
+                          Mulai Try Out
+                        </button>
+                      </div>
                     </div>
                   </div>
                 `;
@@ -3148,6 +3433,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
           `}
         </div>
       `;
+      main.querySelectorAll('[data-play-yt]').forEach(b => b.onclick = () => openYouTubeModal(b.dataset.playYt, b.dataset.ytTitle));
       main.querySelectorAll('[data-start-paket]').forEach(b => b.onclick = () => startCbtSession(b.dataset.startPaket));
     }
 
@@ -3173,6 +3459,8 @@ WITH CHECK (bucket_id = 'soal-images');`;
             <div class="grid sm:grid-cols-2 gap-4">
               ${pakets.map(pkt => {
                 const jmlSoal = state.soal.filter(s => s.paket_id === pkt.id).length;
+                const ytUrl = sanitizeExternalUrl(pkt.youtube_url);
+                const driveUrl = sanitizeExternalUrl(pkt.drive_url);
                 return `
                   <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border-l-4 border-l-zinc-950 dark:border-l-yellow-400">
                     <div class="space-y-2">
@@ -3183,11 +3471,23 @@ WITH CHECK (bucket_id = 'soal-images');`;
                       <h3 class="font-display font-bold text-base">${escapeHtml(pkt.judul)}</h3>
                       <p class="text-xs text-zinc-600 dark:text-zinc-300">${escapeHtml(pkt.deskripsi || '-')}</p>
                     </div>
-                    <div class="flex items-center justify-between pt-3 border-t border-zinc-200 dark:border-white/15">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-zinc-200 dark:border-white/15">
                       <span class="text-xs font-semibold">${jmlSoal} Soal &bull; ${pkt.durasi_menit} Mnt</span>
-                      <button type="button" data-start-paket="${pkt.id}" ${jmlSoal === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 disabled:opacity-40 text-zinc-950 text-xs font-extrabold shadow">
-                        Mulai Latihan
-                      </button>
+                      <div class="flex flex-wrap items-center gap-2">
+                        ${driveUrl ? `
+                          <a href="${escapeHtml(driveUrl)}" target="_blank" rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow transition-all">
+                            <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> Materi Drive
+                          </a>` : ''}
+                        ${ytUrl ? `
+                          <button type="button" data-play-yt="${escapeHtml(ytUrl)}" data-yt-title="${escapeHtml(pkt.judul)}"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition-all">
+                            <i data-lucide="youtube" class="w-3.5 h-3.5"></i> Video YouTube
+                          </button>` : ''}
+                        <button type="button" data-start-paket="${pkt.id}" ${jmlSoal === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 disabled:opacity-40 text-zinc-950 text-xs font-extrabold shadow">
+                          Mulai Latihan
+                        </button>
+                      </div>
                     </div>
                   </div>
                 `;
@@ -3198,6 +3498,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
       `;
 
       main.querySelectorAll('[data-fsub]').forEach(b => b.onclick = () => { state.subbabFilterKat = b.dataset.fsub; renderTabContent(); });
+      main.querySelectorAll('[data-play-yt]').forEach(b => b.onclick = () => openYouTubeModal(b.dataset.playYt, b.dataset.ytTitle));
       main.querySelectorAll('[data-start-paket]').forEach(b => b.onclick = () => startCbtSession(b.dataset.startPaket));
     }
 
@@ -3219,7 +3520,9 @@ WITH CHECK (bucket_id = 'soal-images');`;
 
           ${list.length === 0 ? `<div class="glass-panel rounded-2xl p-10 text-center text-zinc-500 dark:text-zinc-300">Belum ada materi pada kategori ini.</div>` : `
             <div class="grid sm:grid-cols-2 gap-4">
-              ${list.map(m => `
+              ${list.map(m => {
+                const cbtUrl = sanitizeExternalUrl(m.cbt_url);
+                return `
                 <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border-l-4 border-l-yellow-400">
                   <div class="space-y-2">
                     <div class="flex items-center justify-between">
@@ -3238,10 +3541,15 @@ WITH CHECK (bucket_id = 'soal-images');`;
                       <a href="${escapeHtml(m.file_word_data)}" target="_blank" download="${escapeHtml(m.file_word_nama || 'Materi.docx')}" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-950 dark:bg-yellow-400 hover:brightness-110 text-yellow-400 dark:text-zinc-950 text-xs font-bold transition-all">
                         <i data-lucide="file-type-2" class="w-3.5 h-3.5"></i> Unduh Word (.docx)
                       </a>` : ''}
-                    ${(!m.file_pdf_data && !m.file_word_data) ? `<span class="text-xs text-zinc-400">Belum ada lampiran file.</span>` : ''}
+                    ${cbtUrl ? `
+                      <a href="${escapeHtml(cbtUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Link CBT
+                      </a>` : ''}
+                    ${(!m.file_pdf_data && !m.file_word_data && !cbtUrl) ? `<span class="text-xs text-zinc-400">Belum ada lampiran file atau tautan.</span>` : ''}
                   </div>
                 </div>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           `}
         </div>
@@ -3506,6 +3814,19 @@ WITH CHECK (bucket_id = 'soal-images');`;
             <!-- Kartu Skor -->
             <div class="glass-panel rounded-3xl p-6 space-y-4 text-center border-t-4 border-t-yellow-400">
               <h2 class="font-display font-extrabold text-xl sm:text-2xl">${escapeHtml(pkt?.judul || 'Hasil Ujian SKD')}</h2>
+              ${(sanitizeExternalUrl(pkt?.youtube_url) || sanitizeExternalUrl(pkt?.drive_url)) ? `
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                  ${sanitizeExternalUrl(pkt?.youtube_url) ? `
+                    <button type="button" id="btn-play-yt-hasil" data-play-yt="${escapeHtml(sanitizeExternalUrl(pkt.youtube_url))}" data-yt-title="${escapeHtml(pkt.judul)}"
+                      class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition-all">
+                      <i data-lucide="youtube" class="w-4 h-4"></i> Tonton Video Pembahasan YouTube
+                    </button>` : ''}
+                  ${sanitizeExternalUrl(pkt?.drive_url) ? `
+                    <a href="${escapeHtml(sanitizeExternalUrl(pkt.drive_url))}" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow transition-all">
+                      <i data-lucide="hard-drive" class="w-4 h-4"></i> Buka Materi Google Drive
+                    </a>` : ''}
+                </div>` : ''}
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 <div class="p-4 rounded-2xl bg-zinc-950/5 dark:bg-white/5 border border-zinc-200 dark:border-white/10">
                   <p class="text-[11px] font-bold uppercase text-zinc-500 dark:text-zinc-300">TWK (PG ${PASSING_GRADE.TWK})</p>
@@ -3559,6 +3880,10 @@ WITH CHECK (bucket_id = 'soal-images');`;
       renderIcons();
       renderLatex(root);
       attachImageZoom(root);
+      const btnYtHasil = document.getElementById('btn-play-yt-hasil');
+      if (btnYtHasil) {
+        btnYtHasil.onclick = () => openYouTubeModal(btnYtHasil.dataset.playYt, btnYtHasil.dataset.ytTitle);
+      }
       document.getElementById('btn-back-dashboard').onclick = () => {
         state.cbt.resultView = null;
         renderAppShell();
