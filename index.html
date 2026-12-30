@@ -69,6 +69,21 @@
       color: #FFFFFF;
     }
 
+    /* Mode Terang: Buat seluruh tulisan lebih gelap dan kontras */
+    html.light #brij-app-root {
+      color: #09090B;
+    }
+    html.light #brij-app-root .text-zinc-500,
+    html.light #brij-app-root .text-zinc-600,
+    html.light #brij-app-root .text-slate-500,
+    html.light #brij-app-root .text-slate-600 {
+      color: #18181B !important;
+    }
+    html.light #brij-app-root .text-zinc-400,
+    html.light #brij-app-root .text-slate-400 {
+      color: #3F3F46 !important;
+    }
+
     /* Ambient Gradient Mesh Background (Kombinasi Hitam & Kuning Emas) */
     .brij-bg-mesh {
       background-image:
@@ -232,6 +247,7 @@
     const SUPABASE_URL = "https://dllhqhzxbadxhqetcghs.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_FsRLQEO4GpA7QVOn5GiRfg_YXrW3EsW";
     const STORAGE_BUCKET = "soal-images";
+    const BRIJ_LOGO_URL = "./logo-brij.jpeg"; // Simpan file logo satu folder atau ganti dengan URL publik Supabase Storage
 
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
 
@@ -345,6 +361,7 @@
           file_word_nama: 'Ringkasan_TWK_Pilar_Negara.docx',
           file_word_data: 'data:text/plain;base64,' + btoa('Contoh file Word Materi TWK BRIJ ACADEMY (Mode Preview).'),
           cbt_url: null,
+          youtube_url: null,
           created_at: new Date().toISOString()
         },
         {
@@ -358,6 +375,7 @@
           file_word_nama: null,
           file_word_data: null,
           cbt_url: null,
+          youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
           created_at: new Date().toISOString()
         }
       ],
@@ -484,11 +502,13 @@ CREATE TABLE IF NOT EXISTS public.materi (
   file_word_nama TEXT,
   file_word_data TEXT,
   cbt_url TEXT,
+  youtube_url TEXT,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Pastikan kolom cbt_url tersedia jika tabel materi sudah dibuat sebelumnya
+-- Pastikan kolom cbt_url & youtube_url tersedia jika tabel materi sudah dibuat sebelumnya
 ALTER TABLE public.materi ADD COLUMN IF NOT EXISTS cbt_url TEXT;
+ALTER TABLE public.materi ADD COLUMN IF NOT EXISTS youtube_url TEXT;
 
 -- 5. Tabel Hasil Ujian
 CREATE TABLE IF NOT EXISTS public.hasil_ujian (
@@ -1740,9 +1760,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
             <div class="lg:col-span-7 bg-white dark:bg-[#111115] p-6 sm:p-8 lg:p-10 space-y-6">
               <!-- Brand Header -->
               <div class="text-center lg:text-left flex flex-col lg:flex-row items-center gap-3.5">
-                <div class="w-14 h-14 rounded-2xl bg-zinc-950 border-2 border-yellow-400 flex items-center justify-center shadow-lg shadow-yellow-400/20 shrink-0">
-                  <span class="font-display font-extrabold text-xl text-yellow-400 tracking-tight">BA</span>
-                </div>
+                <div class="w-14 h-14 rounded-2xl border border-yellow-400/50 bg-[#071024] shadow-lg shadow-yellow-400/20 shrink-0 flex items-center justify-center font-display font-extrabold text-2xl text-yellow-400 tracking-tighter">BA</div>
                 <div>
                   <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-zinc-950 dark:text-white">BRIJ <span class="text-yellow-500 dark:text-yellow-400">ACADEMY</span></h1>
                   <p class="text-xs sm:text-sm text-zinc-500 dark:text-zinc-300">Portal Pembelajaran &amp; Simulasi CBT SKD CPNS / Kedinasan</p>
@@ -1875,7 +1893,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
           <!-- DESKTOP FIXED SIDEBAR (Tema Hitam Elegan + Aksen Kuning Emas) -->
           <aside class="hidden lg:flex flex-col w-64 shrink-0 bg-zinc-950 text-white border-r border-yellow-400/20 h-full z-20 shadow-2xl">
             <div class="p-5 border-b border-white/10 flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-yellow-400 text-zinc-950 flex items-center justify-center font-display font-extrabold text-base shadow-lg shadow-yellow-400/20">BA</div>
+              <div class="w-10 h-10 rounded-xl border border-yellow-400/50 bg-[#071024] shadow-lg shadow-yellow-400/20 shrink-0 flex items-center justify-center font-display font-extrabold text-lg text-yellow-400 tracking-tighter">BA</div>
               <div class="min-w-0">
                 <h1 class="font-display font-extrabold text-base tracking-tight truncate text-white">BRIJ <span class="text-yellow-400">ACADEMY</span></h1>
                 <p class="text-[11px] font-bold uppercase tracking-wider text-yellow-400/90">${isAdmin ? 'Panel Admin' : 'Portal Peserta'}</p>
@@ -1926,7 +1944,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
             <!-- MOBILE TOP BAR (Hitam–Kuning) -->
             <header class="lg:hidden bg-zinc-950 text-white px-4 py-3 flex items-center justify-between border-b border-yellow-400/25 shrink-0 z-20">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-yellow-400 text-zinc-950 font-display font-extrabold text-xs flex items-center justify-center shrink-0">BA</div>
+                <div class="w-9 h-9 rounded-xl border border-yellow-400/50 bg-[#071024] shrink-0 flex items-center justify-center font-display font-extrabold text-base text-yellow-400 tracking-tighter">BA</div>
                 <div class="min-w-0">
                   <h1 class="font-display font-extrabold text-sm leading-tight truncate text-white">BRIJ <span class="text-yellow-400">ACADEMY</span></h1>
                   <p class="text-[10px] text-zinc-300 truncate">${IS_PREVIEW ? 'Preview • ' : ''}${escapeHtml(state.user.nama)}</p>
@@ -2020,131 +2038,386 @@ WITH CHECK (bucket_id = 'soal-images');`;
     // =========================================================================
     // 11. PANEL ADMIN VIEWS
     // =========================================================================
+    // State lokal untuk interaksi Roda Drilling SKD di Dashboard Admin
+    let wheelViewMode = 'roda'; // 'roda' | 'kluster'
+    let wheelFilterKat = 'ALL'; // 'ALL' | 'TWK' | 'TIU' | 'TKP'
+    let selectedWheelIdx = 0;
+
     function renderAdminDashboard(main) {
       const totalPeserta = state.peserta.length;
       const aktifPeserta = state.peserta.filter(p => p.status === 'aktif').length;
+      const nonaktifPeserta = Math.max(0, totalPeserta - aktifPeserta);
       const totalPaket = state.paket_to.length;
-      const aktifPaket = state.paket_to.filter(p => p.is_active !== false).length;
+      const jmlTO = state.paket_to.filter(p => p.tipe === 'TO_SKD').length;
+      const jmlSub = state.paket_to.filter(p => p.tipe === 'LATIHAN_SUBBAB').length;
       const totalSoal = state.soal.length;
+      const jmlTWK = state.soal.filter(s => s.kategori === 'TWK').length;
+      const jmlTIU = state.soal.filter(s => s.kategori === 'TIU').length;
+      const jmlTKP = state.soal.filter(s => s.kategori === 'TKP').length;
       const totalMateri = state.materi.length;
+      const jmlPDF = state.materi.filter(m => !!m.file_pdf_data).length;
+      const jmlWord = state.materi.filter(m => !!m.file_word_data).length;
+
+      // Data juring roda diambil dari paket_to (atau fallback contoh jika masih kosong)
+      const allAdminWheelItems = state.paket_to.length > 0
+        ? state.paket_to.slice(0, 12).map((pkt, idx) => {
+            const countS = state.soal.filter(s => s.paket_id === pkt.id).length;
+            const labelNum = String(idx + 1).padStart(2, '0');
+            return {
+              id: pkt.id,
+              num: labelNum,
+              kategori: pkt.kategori === 'ALL' ? (idx % 3 === 0 ? 'TWK' : idx % 3 === 1 ? 'TIU' : 'TKP') : pkt.kategori,
+              rawKategori: pkt.kategori,
+              judul: pkt.judul,
+              subbab: pkt.subbab || (pkt.tipe === 'TO_SKD' ? 'Try Out SKD' : 'Latihan Subbab'),
+              deskripsi: pkt.deskripsi || 'Bekerja sesuai standar, tanggung jawab, dan etika jabatan.',
+              totalSoal: countS,
+              progress: 0,
+              isNew: idx < 4
+            };
+          })
+        : [
+            { id: null, num: '06', kategori: 'TWK', rawKategori: 'TWK', judul: 'Bela Negara', subbab: 'Kartu 06', deskripsi: 'Pemahaman cinta tanah air, kesadaran berbangsa, dan Pancasila.', totalSoal: 30, progress: 0, isNew: true },
+            { id: null, num: '07', kategori: 'TWK', rawKategori: 'TWK', judul: 'Integritas', subbab: 'Kartu 07', deskripsi: 'Kejujuran, konsistensi moral, dan tanggung jawab aparatur.', totalSoal: 30, progress: 0, isNew: true },
+            { id: null, num: '09', kategori: 'TIU', rawKategori: 'TIU', judul: 'Silogisme', subbab: 'Kartu 09', deskripsi: 'Penarikan kesimpulan logis dari beberapa premis pernyataan.', totalSoal: 35, progress: 0, isNew: true },
+            { id: null, num: '10', kategori: 'TIU', rawKategori: 'TIU', judul: 'Deret Angka', subbab: 'Kartu 10', deskripsi: 'Pola bilangan bertingkat, lompat, dan aritmatika cepat.', totalSoal: 35, progress: 0, isNew: false },
+            { id: null, num: '12', kategori: 'TIU', rawKategori: 'TIU', judul: 'Analitik', subbab: 'Kartu 12', deskripsi: 'Penalaran posisi, urutan, dan aturan bersyarat.', totalSoal: 35, progress: 0, isNew: false },
+            { id: null, num: '20', kategori: 'TKP', rawKategori: 'TKP', judul: 'Profesionalisme', subbab: 'Kartu 20', deskripsi: 'Bekerja sesuai standar, tanggung jawab, dan etika jabatan.', totalSoal: 45, progress: 0, isNew: true },
+            { id: null, num: '21', kategori: 'TKP', rawKategori: 'TKP', judul: 'Pelayanan Publik', subbab: 'Kartu 21', deskripsi: 'Orientasi kepuasan masyarakat dengan prosedur yang ramah.', totalSoal: 45, progress: 0, isNew: false },
+            { id: null, num: '24', kategori: 'TKP', rawKategori: 'TKP', judul: 'Jejaring Kerja', subbab: 'Kartu 24', deskripsi: 'Kolaborasi lintas unit dan komunikasi efektif di instansi.', totalSoal: 45, progress: 0, isNew: false }
+          ];
+
+      // Terapkan penyaringan TWK / TIU / TKP / Tampil Semua
+      const wheelItems = allAdminWheelItems.filter(item =>
+        wheelFilterKat === 'ALL' ||
+        item.kategori === wheelFilterKat ||
+        item.rawKategori === wheelFilterKat
+      );
+
+      if (selectedWheelIdx >= wheelItems.length) selectedWheelIdx = 0;
+      const activeItem = wheelItems[selectedWheelIdx] || null;
+
+      const adminFilterButtons = [
+        { id: 'ALL', label: 'Tampil Semua' },
+        { id: 'TWK', label: 'TWK' },
+        { id: 'TIU', label: 'TIU' },
+        { id: 'TKP', label: 'TKP' }
+      ];
+
+      // Generator SVG Setengah Lingkaran Roda Drilling
+      const cx = 260, cy = 235, rOuter = 195, rInner = 82;
+      const n = Math.max(1, wheelItems.length);
+      const startDeg = 180;
+      const stepDeg = 180 / n;
+
+      const polar = (r, deg) => {
+        const rad = (deg * Math.PI) / 180;
+        return { x: cx + r * Math.cos(rad), y: cy - r * Math.sin(rad) };
+      };
+
+      const wedgesSvg = wheelItems.map((item, i) => {
+        const a1 = startDeg - i * stepDeg;
+        const a2 = startDeg - (i + 1) * stepDeg;
+        const mid = (a1 + a2) / 2;
+        const p1 = polar(rOuter, a1);
+        const p2 = polar(rOuter, a2);
+        const p3 = polar(rInner, a2);
+        const p4 = polar(rInner, a1);
+        const pText = polar((rOuter + rInner) / 2, mid);
+        const pNew = polar(rOuter + 14, mid);
+        const isSel = i === selectedWheelIdx;
+
+        const dPath = [
+          `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`,
+          `A ${rOuter} ${rOuter} 0 0 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+          `L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`,
+          `A ${rInner} ${rInner} 0 0 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)}`,
+          'Z'
+        ].join(' ');
+
+        return `
+          <g class="cursor-pointer group transition-all" data-wheel-idx="${i}">
+            <path d="${dPath}"
+              fill="${isSel ? 'rgba(250,204,21,0.22)' : 'rgba(255,255,255,0.03)'}"
+              stroke="${isSel ? '#FACC15' : 'rgba(250,204,21,0.25)'}"
+              stroke-width="${isSel ? '2' : '1'}"
+              class="hover:fill-yellow-400/20 transition-all" />
+            <text x="${pText.x.toFixed(1)}" y="${(pText.y - 4).toFixed(1)}" text-anchor="middle"
+              fill="${isSel ? '#FACC15' : '#FFFFFF'}" font-size="11" font-weight="800">${item.num}</text>
+            <text x="${pText.x.toFixed(1)}" y="${(pText.y + 10).toFixed(1)}" text-anchor="middle"
+              fill="rgba(255,255,255,0.75)" font-size="9" font-weight="600">${item.progress}%</text>
+            ${item.isNew ? `
+              <g transform="translate(${pNew.x.toFixed(1)}, ${pNew.y.toFixed(1)}) rotate(${90 - mid})">
+                <rect x="-15" y="-7" width="30" height="13" rx="3" fill="#FACC15" />
+                <text x="0" y="2.5" text-anchor="middle" fill="#09090B" font-size="7" font-weight="900">NEW</text>
+              </g>` : ''}
+          </g>
+        `;
+      }).join('');
 
       main.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-zinc-950 dark:text-white">Dashboard Admin</h2>
-              <p class="text-sm text-zinc-600 dark:text-white/85">Kelola peserta, bank soal, paket TO SKD, dan materi BRIJ ACADEMY.</p>
+        <div class="max-w-7xl mx-auto space-y-5">
+          <!-- TOP HEADER -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl border border-yellow-400/40 bg-[#071024] shadow-lg shadow-yellow-400/15 shrink-0 flex items-center justify-center font-display font-extrabold text-xl text-yellow-400 tracking-tighter">BA</div>
+              <div>
+                <h2 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-zinc-950 dark:text-white">
+                  Dashboard Pengelola &mdash; <span class="text-yellow-500 dark:text-yellow-400">BRIJ ACADEMY</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">Portal Pembelajaran CBT SKD CPNS &amp; Kedinasan</p>
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="btn-open-sql" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-950 dark:bg-yellow-400 hover:brightness-110 text-yellow-400 dark:text-zinc-950 border border-yellow-400/40 text-xs sm:text-sm font-bold shadow-md transition-all">
-                <i data-lucide="database" class="w-4 h-4"></i> SQL Editor Supabase
+              <button type="button" id="btn-open-sql" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-950 dark:bg-yellow-400/10 hover:bg-yellow-400/20 text-yellow-400 border border-yellow-400/40 text-xs font-bold transition-all">
+                <i data-lucide="database" class="w-3.5 h-3.5"></i> SQL Editor Supabase
               </button>
-              <button type="button" id="btn-refresh-data" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass-panel hover:bg-yellow-400/15 text-zinc-900 dark:text-white text-xs sm:text-sm font-semibold transition-all">
-                <i data-lucide="refresh-cw" class="w-4 h-4 text-yellow-600 dark:text-yellow-400"></i> Sinkronkan
+              <button type="button" id="btn-refresh-data" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#16161B] hover:bg-yellow-400/10 text-zinc-900 dark:text-white border border-zinc-200 dark:border-zinc-800 text-xs font-semibold transition-all">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-yellow-500"></i> Sinkronkan Data
               </button>
+              <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                ${IS_PREVIEW ? 'Mode Preview' : 'Mode Produksi · Supabase Active'}
+              </span>
             </div>
           </div>
 
-          <!-- KPI Cards (Aksen Hitam-Kuning) -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="glass-panel rounded-2xl p-5 space-y-2 border-t-4 border-t-yellow-400">
+          <!-- 4 KARTU KPI ATAS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- KPI 1: Total Peserta (Border Kuning Aktif + Sparkline SVG) -->
+            <div class="rounded-2xl p-5 bg-white dark:bg-[#16161B] border border-yellow-400/70 shadow-[0_0_24px_rgba(250,204,21,0.12)] flex flex-col justify-between gap-2 relative overflow-hidden">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-white/85">Peserta</span>
-                <i data-lucide="users" class="w-5 h-5 text-yellow-600 dark:text-yellow-400"></i>
+                <span class="flex items-center gap-1.5 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                  <i data-lucide="users" class="w-4 h-4 text-yellow-500"></i> Total Peserta
+                </span>
+                <i data-lucide="trending-up" class="w-4 h-4 text-yellow-400"></i>
               </div>
-              <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white">${totalPeserta}</p>
-              <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${aktifPeserta} Aktif</p>
+              <div class="flex items-end justify-between gap-2">
+                <div>
+                  <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white tabular-nums">${totalPeserta.toLocaleString('id-ID')} <span class="text-sm font-bold text-zinc-400">Peserta</span></p>
+                  <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${aktifPeserta} Aktif &bull; ${nonaktifPeserta} Nonaktif</p>
+                </div>
+                <svg class="w-16 h-8 text-yellow-400 shrink-0" viewBox="0 0 64 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="2,26 18,22 32,25 48,14 62,6" />
+                </svg>
+              </div>
             </div>
-            <div class="glass-panel rounded-2xl p-5 space-y-2 border-t-4 border-t-zinc-900 dark:border-t-yellow-400">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-white/85">Paket &amp; Subbab</span>
-                <i data-lucide="layers" class="w-5 h-5 text-yellow-600 dark:text-yellow-400"></i>
+
+            <!-- KPI 2: Paket & Subbab -->
+            <div class="rounded-2xl p-5 bg-white dark:bg-[#16161B] border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="flex items-center gap-1.5 text-xs font-bold text-zinc-600 dark:text-zinc-300 truncate">
+                  <i data-lucide="layers" class="w-4 h-4 text-yellow-500 shrink-0"></i> Paket &amp; Subbab
+                </span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-[9px] font-bold text-zinc-700 dark:text-zinc-300">TWK</span>
+                  <span class="px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-[9px] font-bold text-zinc-700 dark:text-zinc-300">TIU</span>
+                  <span class="px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-[9px] font-bold text-zinc-700 dark:text-zinc-300">TKP</span>
+                </div>
               </div>
-              <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white">${totalPaket}</p>
-              <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${aktifPaket} Aktif</p>
+              <div>
+                <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white tabular-nums">${totalPaket} <span class="text-sm font-bold text-zinc-400">Jenis Paket</span></p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${jmlTO} Try Out &bull; ${jmlSub} Latihan Subbab</p>
+              </div>
             </div>
-            <div class="glass-panel rounded-2xl p-5 space-y-2 border-t-4 border-t-yellow-400">
+
+            <!-- KPI 3: Bank Soal -->
+            <div class="rounded-2xl p-5 bg-white dark:bg-[#16161B] border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-white/85">Bank Soal</span>
-                <i data-lucide="file-text" class="w-5 h-5 text-yellow-600 dark:text-yellow-400"></i>
+                <span class="flex items-center gap-1.5 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                  <i data-lucide="file-text" class="w-4 h-4 text-yellow-500"></i> Bank Soal
+                </span>
+                <svg class="w-7 h-7 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <polygon points="12 2 19 6 19 14 12 18 5 14 5 6 12 2" />
+                  <polygon points="12 10 16 12.5 16 17.5 12 20 8 17.5 8 12.5 12 10" />
+                </svg>
               </div>
-              <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white">${totalSoal}</p>
-              <p class="text-[11px] font-semibold text-zinc-500 dark:text-white/75">TWK &bull; TIU &bull; TKP</p>
+              <div>
+                <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white tabular-nums">${totalSoal.toLocaleString('id-ID')} <span class="text-sm font-bold text-zinc-400">Soal</span></p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${jmlTWK} TWK &bull; ${jmlTIU} TIU &bull; ${jmlTKP} TKP</p>
+              </div>
             </div>
-            <div class="glass-panel rounded-2xl p-5 space-y-2 border-t-4 border-t-zinc-900 dark:border-t-yellow-400">
+
+            <!-- KPI 4: Materi Subbab -->
+            <div class="rounded-2xl p-5 bg-white dark:bg-[#16161B] border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-white/85">Materi PDF/Word</span>
-                <i data-lucide="book-open" class="w-5 h-5 text-yellow-600 dark:text-yellow-400"></i>
+                <span class="flex items-center gap-1.5 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                  <i data-lucide="book-open" class="w-4 h-4 text-yellow-500"></i> Materi Subbab
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-1 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[9px] font-extrabold">PDF</span>
+                  <span class="px-1.5 py-1 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[9px] font-extrabold">DOC</span>
+                </div>
               </div>
-              <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white">${totalMateri}</p>
-              <p class="text-[11px] font-semibold text-zinc-500 dark:text-white/75">Modul Subbab</p>
+              <div>
+                <p class="font-display font-extrabold text-3xl text-zinc-950 dark:text-white tabular-nums">${totalMateri} <span class="text-sm font-bold text-zinc-400">Modul</span></p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">${jmlPDF} PDF Modul &bull; ${jmlWord} Word .docx</p>
+              </div>
             </div>
           </div>
 
-          <!-- Aksi Cepat -->
-          <div class="glass-panel rounded-2xl p-5 space-y-3">
-            <h3 class="font-display font-bold text-base text-zinc-950 dark:text-white">Aksi Cepat Pengelola</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <button type="button" id="qa-add-peserta" class="p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-yellow-400 dark:hover:bg-yellow-300 text-yellow-400 dark:text-zinc-950 font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
-                <i data-lucide="user-plus" class="w-4 h-4"></i> + Peserta
-              </button>
-              <button type="button" id="qa-add-paket" class="p-3.5 rounded-xl bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-500/40 text-zinc-950 dark:text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
-                <i data-lucide="folder-plus" class="w-4 h-4 text-yellow-600 dark:text-yellow-400"></i> + Paket TO
-              </button>
-              <button type="button" id="qa-imp-soal" class="p-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
-                <i data-lucide="upload" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i> Impor Soal
-              </button>
-              <button type="button" id="qa-add-materi" class="p-3.5 rounded-xl bg-zinc-900/10 hover:bg-zinc-900/20 dark:bg-white/10 dark:hover:bg-white/15 border border-zinc-300 dark:border-white/20 text-zinc-950 dark:text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all">
-                <i data-lucide="file-plus-2" class="w-4 h-4 text-yellow-600 dark:text-yellow-400"></i> + Materi
-              </button>
-            </div>
-          </div>
+          <!-- AREA TENGAH ASIMETRIS: Kiri Roda Drilling (8 Kolom), Kanan Fokus + Riwayat (4 Kolom) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- KIRI: RODA DRILLING SKD + 4 AKSI CEPAT -->
+            <div class="lg:col-span-8 rounded-2xl bg-[#111115] border border-zinc-800 text-white p-5 flex flex-col justify-between gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider text-zinc-200">
+                    RODA DRILLING SKD &mdash; <span class="text-yellow-400">${wheelItems.length} PAKET ${wheelFilterKat === 'ALL' ? 'AKTIF' : wheelFilterKat}</span>
+                  </h3>
+                </div>
+                <!-- Segmented Toggle Kluster | Roda -->
+                <div class="inline-flex items-center p-1 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold">
+                  <button type="button" id="btn-mode-kluster" class="px-3 py-1.5 rounded-lg transition-all ${wheelViewMode === 'kluster' ? 'bg-yellow-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">Kluster</button>
+                  <button type="button" id="btn-mode-roda" class="px-3 py-1.5 rounded-lg transition-all ${wheelViewMode === 'roda' ? 'bg-yellow-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">Roda</button>
+                </div>
+              </div>
 
-          <!-- Riwayat Ujian Terbaru -->
-          <div class="glass-panel rounded-2xl p-5 space-y-3">
-            <h3 class="font-display font-bold text-base text-zinc-950 dark:text-white">Riwayat Pengerjaan Peserta Terbaru</h3>
-            ${state.hasil_ujian.length === 0 ? `
-              <p class="text-sm text-zinc-500 dark:text-white/80 py-6 text-center">Belum ada peserta yang menyelesaikan ujian.</p>
-            ` : `
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs sm:text-sm">
-                  <thead>
-                    <tr class="border-b border-zinc-200 dark:border-white/15 text-zinc-600 dark:text-white">
-                      <th class="py-2.5 pr-3">Peserta</th>
-                      <th class="py-2.5 px-3">Paket</th>
-                      <th class="py-2.5 px-2 text-center">TWK</th>
-                      <th class="py-2.5 px-2 text-center">TIU</th>
-                      <th class="py-2.5 px-2 text-center">TKP</th>
-                      <th class="py-2.5 px-2 text-center">Total</th>
-                      <th class="py-2.5 pl-3 text-right">Status PG</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-zinc-200/70 dark:divide-white/10">
-                    ${state.hasil_ujian.slice(0, 5).map(h => {
-                      const p = state.peserta.find(x => x.id === h.peserta_id);
-                      const pkt = state.paket_to.find(x => x.id === h.paket_id);
-                      return `
-                        <tr>
-                          <td class="py-3 pr-3 font-semibold dark:text-white">${escapeHtml(p?.nama_lengkap || 'Peserta')}</td>
-                          <td class="py-3 px-3 text-zinc-700 dark:text-white/90">${escapeHtml(pkt?.judul || '-')}</td>
-                          <td class="py-3 px-2 text-center font-mono dark:text-white">${h.skor_twk}</td>
-                          <td class="py-3 px-2 text-center font-mono dark:text-white">${h.skor_tiu}</td>
-                          <td class="py-3 px-2 text-center font-mono dark:text-white">${h.skor_tkp}</td>
-                          <td class="py-3 px-2 text-center font-bold dark:text-yellow-400">${h.total_skor}</td>
-                          <td class="py-3 pl-3 text-right">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${h.lulus_pg ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/20 text-rose-600 dark:text-rose-300'}">${h.lulus_pg ? 'LULUS PG' : 'BELUM PG'}</span>
-                          </td>
+              <!-- MENU PENYARINGAN ADMIN: TAMPIL SEMUA / TWK / TIU / TKP -->
+              <div class="flex flex-wrap items-center gap-2">
+                ${adminFilterButtons.map(f => `
+                  <button type="button" data-filter-kat="${f.id}"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                      wheelFilterKat === f.id
+                        ? 'bg-yellow-400 text-zinc-950 border-yellow-400 shadow'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-yellow-400/50 hover:text-yellow-300'
+                    }">
+                    ${f.label}
+                  </button>
+                `).join('')}
+              </div>
+
+              ${wheelItems.length === 0 ? `
+                <div class="py-12 text-center text-sm text-zinc-400">
+                  Belum ada paket untuk kategori <strong class="text-yellow-400">${wheelFilterKat}</strong>.
+                </div>
+              ` : (wheelViewMode === 'roda' ? `
+              <!-- Visualisasi SVG Setengah Lingkaran Roda Drilling -->
+              <div class="flex items-center justify-center overflow-x-auto py-2">
+                <svg viewBox="0 0 520 250" class="w-full max-w-[560px] h-auto select-none">
+                  <defs>
+                    <radialGradient id="hexGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#FACC15" stop-opacity="0.35" />
+                      <stop offset="100%" stop-color="#FACC15" stop-opacity="0.02" />
+                    </radialGradient>
+                  </defs>
+                  ${wedgesSvg}
+                  <!-- Pusat Hexagon Emas -->
+                  <polygon points="${cx},${cy - 48} ${cx + 42},${cy - 24} ${cx + 42},${cy + 24} ${cx},${cy + 48} ${cx - 42},${cy + 24} ${cx - 42},${cy - 24}"
+                    fill="url(#hexGlow)" stroke="#FACC15" stroke-width="2" />
+                  <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#FACC15" font-size="11" font-weight="900">${wheelFilterKat === 'ALL' ? 'SKD' : wheelFilterKat}</text>
+                  <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="700">DRILLING</text>
+                  ${wheelFilterKat === 'ALL' ? `
+                    <!-- Label Kluster -->
+                    <text x="22" y="218" fill="#FACC15" font-size="11" font-weight="800" transform="rotate(-90 22 218)">TWK</text>
+                    <text x="${cx}" y="22" text-anchor="middle" fill="#FACC15" font-size="11" font-weight="800">TIU</text>
+                    <text x="498" y="218" fill="#FACC15" font-size="11" font-weight="800" transform="rotate(90 498 218)">TKP</text>
+                  ` : ''}
+                </svg>
+              </div>
+              ` : `
+              <!-- Mode Tampilan Kluster (Grid Kartu) -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-2">
+                ${wheelItems.map((item, i) => `
+                  <button type="button" data-wheel-idx="${i}" class="p-3 rounded-xl border text-left transition-all ${i === selectedWheelIdx ? 'bg-yellow-400/15 border-yellow-400 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-yellow-400/50'}">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-[10px] font-bold text-yellow-400">${item.kategori}</span>
+                      ${item.isNew ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-zinc-950 text-[8px] font-black">NEW</span>` : ''}
+                    </div>
+                    <p class="font-bold text-xs truncate">${escapeHtml(item.judul)}</p>
+                    <p class="text-[10px] text-zinc-400 mt-0.5">${item.totalSoal} Soal</p>
+                  </button>
+                `).join('')}
+              </div>
+              `)}
+
+              <!-- Bar 4 Tombol Aksi Cepat di Bawah Roda -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-zinc-800/80">
+                <button type="button" id="qa-add-peserta" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="user-plus" class="w-3.5 h-3.5 text-yellow-400"></i> Tambah Peserta
+                </button>
+                <button type="button" id="qa-imp-soal" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="file-up" class="w-3.5 h-3.5 text-yellow-400"></i> Impor Soal
+                </button>
+                <button type="button" id="qa-add-paket" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="folder-plus" class="w-3.5 h-3.5 text-yellow-400"></i> Tambah Paket TO
+                </button>
+                <button type="button" id="qa-add-materi" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="upload" class="w-3.5 h-3.5 text-yellow-400"></i> Unggah Materi
+                </button>
+              </div>
+            </div>
+
+            <!-- KANAN: KARTU FOKUS DRILLING + RIWAYAT UJIAN TERBARU -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+              <!-- Kartu Fokus Drilling (Dinamis saat juring roda diklik) -->
+              <div class="rounded-2xl bg-[#111115] border border-zinc-800 text-white p-5 space-y-4">
+                ${activeItem ? `
+                  <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
+                    <span class="px-2 py-0.5 rounded bg-yellow-400/15 text-yellow-400 border border-yellow-400/30">DRILLING SKD</span>
+                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">${escapeHtml(activeItem.kategori)}</span>
+                    <span class="text-zinc-400">Kartu ${activeItem.num} &bull; ${activeItem.totalSoal} soal</span>
+                  </div>
+                  <div>
+                    <h3 class="font-display font-extrabold text-xl text-white">${escapeHtml(activeItem.judul)}</h3>
+                    <p class="text-xs text-zinc-400 mt-1 leading-relaxed">${escapeHtml(activeItem.deskripsi)}</p>
+                  </div>
+                  <div class="flex items-center gap-3.5 py-1">
+                    <svg class="w-11 h-11 text-zinc-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                      <polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2" />
+                    </svg>
+                    <div>
+                      <p class="font-display font-extrabold text-3xl text-white leading-none">${activeItem.progress}%</p>
+                      <p class="text-[11px] text-zinc-400 mt-1">0 dari ${activeItem.totalSoal} soal &bull; Siap dikerjakan</p>
+                    </div>
+                  </div>
+                  <button type="button" id="btn-start-focus-drilling" class="w-full py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-display font-extrabold text-sm shadow-lg shadow-yellow-400/20 flex items-center justify-center gap-2 transition-all">
+                    Mulai drilling &rarr;
+                  </button>
+                ` : `
+                  <p class="text-xs text-zinc-400 text-center py-6">Pilih kategori lain untuk melihat fokus drilling.</p>
+                `}
+              </div>
+
+              <!-- Riwayat Ujian Terbaru -->
+              <div class="rounded-2xl bg-white dark:bg-[#16161B] border border-zinc-200 dark:border-zinc-800 p-4 flex-1 space-y-3">
+                <h3 class="font-display font-bold text-sm text-zinc-950 dark:text-white">Riwayat Ujian Terbaru</h3>
+                ${state.hasil_ujian.length === 0 ? `
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 py-4 text-center">Belum ada riwayat ujian.</p>
+                ` : `
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                      <thead>
+                        <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                          <th class="py-2 pr-2 font-semibold">Peserta</th>
+                          <th class="py-2 px-2 font-semibold text-center">Score</th>
+                          <th class="py-2 pl-2 font-semibold text-right">Status</th>
                         </tr>
-                      `;
-                    }).join('')}
-                  </tbody>
-                </table>
+                      </thead>
+                      <tbody class="divide-y divide-zinc-200/70 dark:divide-zinc-800/80">
+                        ${state.hasil_ujian.slice(0, 4).map(h => {
+                          const p = state.peserta.find(x => x.id === h.peserta_id);
+                          return `
+                            <tr>
+                              <td class="py-2.5 pr-2 font-semibold text-zinc-900 dark:text-white truncate max-w-[120px]">${escapeHtml(p?.nama_lengkap || 'Peserta')}</td>
+                              <td class="py-2.5 px-2 text-center font-bold text-yellow-600 dark:text-yellow-400 tabular-nums">${h.total_skor}</td>
+                              <td class="py-2.5 pl-2 text-right">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${h.lulus_pg ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">${h.lulus_pg ? 'LULUS PG' : 'BELUM PG'}</span>
+                              </td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                `}
               </div>
-            `}
+            </div>
           </div>
         </div>
       `;
 
+      // Event Listeners
       document.getElementById('btn-open-sql').onclick = openSqlModal;
       document.getElementById('btn-refresh-data').onclick = async () => {
         try {
@@ -2153,6 +2426,39 @@ WITH CHECK (bucket_id = 'soal-images');`;
           renderTabContent();
         } catch (err) { showToast('Gagal sinkron: ' + err.message, 'error'); }
       };
+
+      document.getElementById('btn-mode-kluster').onclick = () => { wheelViewMode = 'kluster'; renderAdminDashboard(main); renderIcons(); };
+      document.getElementById('btn-mode-roda').onclick = () => { wheelViewMode = 'roda'; renderAdminDashboard(main); renderIcons(); };
+
+      main.querySelectorAll('[data-filter-kat]').forEach(btn => {
+        btn.onclick = () => {
+          wheelFilterKat = btn.dataset.filterKat;
+          selectedWheelIdx = 0;
+          renderAdminDashboard(main);
+          renderIcons();
+        };
+      });
+
+      main.querySelectorAll('[data-wheel-idx]').forEach(el => {
+        el.onclick = () => {
+          selectedWheelIdx = parseInt(el.dataset.wheelIdx, 10);
+          renderAdminDashboard(main);
+          renderIcons();
+        };
+      });
+
+      const btnAdminStart = document.getElementById('btn-start-focus-drilling');
+      if (btnAdminStart && activeItem) {
+        btnAdminStart.onclick = () => {
+          if (activeItem.id && state.soal.some(s => s.paket_id === activeItem.id)) {
+            startCbtSession(activeItem.id);
+          } else {
+            state.activeTab = 'paket';
+            renderAppShell();
+          }
+        };
+      }
+
       document.getElementById('qa-add-peserta').onclick = () => openPesertaModal();
       document.getElementById('qa-add-paket').onclick = () => openPaketModal();
       document.getElementById('qa-imp-soal').onclick = () => openImportSoalModal();
@@ -2893,6 +3199,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
                     <div class="flex flex-wrap gap-2 pt-1">
                       ${m.file_pdf_data ? `<span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11px] font-bold inline-flex items-center gap-1"><i data-lucide="file-text" class="w-3 h-3"></i> ${escapeHtml(m.file_pdf_nama || 'Materi.pdf')}</span>` : ''}
                       ${m.file_word_data ? `<span class="px-2.5 py-1 rounded-lg bg-yellow-400/20 text-zinc-900 dark:text-yellow-300 text-[11px] font-bold inline-flex items-center gap-1"><i data-lucide="file-type-2" class="w-3 h-3"></i> ${escapeHtml(m.file_word_nama || 'Materi.docx')}</span>` : ''}
+                      ${sanitizeExternalUrl(m.youtube_url) ? `<button type="button" data-play-yt="${escapeHtml(sanitizeExternalUrl(m.youtube_url))}" data-yt-title="${escapeHtml(m.judul)}" class="px-2.5 py-1 rounded-lg bg-rose-600/15 hover:bg-rose-600/25 text-rose-600 dark:text-rose-300 border border-rose-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-all"><i data-lucide="youtube" class="w-3 h-3"></i> Video YouTube</button>` : ''}
                       ${sanitizeExternalUrl(m.cbt_url) ? `<a href="${escapeHtml(sanitizeExternalUrl(m.cbt_url))}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-all"><i data-lucide="external-link" class="w-3 h-3"></i> Link CBT</a>` : ''}
                     </div>
                   </div>
@@ -2908,6 +3215,9 @@ WITH CHECK (bucket_id = 'soal-images');`;
       `;
 
       document.getElementById('btn-add-materi').onclick = () => openMateriModal();
+      main.querySelectorAll('[data-play-yt]').forEach(btn => {
+        btn.onclick = () => openYouTubeModal(btn.dataset.playYt, btn.dataset.ytTitle);
+      });
       main.querySelectorAll('[data-edit-materi]').forEach(b => b.onclick = () => openMateriModal(state.materi.find(x => x.id === b.dataset.editMateri)));
       main.querySelectorAll('[data-del-materi]').forEach(b => {
         b.onclick = () => openConfirmModal('Hapus Materi?', 'Materi ini akan dihapus permanen.', async () => {
@@ -2956,6 +3266,14 @@ WITH CHECK (bucket_id = 'soal-images');`;
               ${existing?.file_word_nama ? `<p class="text-[11px] text-zinc-500 dark:text-white/75 truncate">Saat ini: ${escapeHtml(existing.file_word_nama)}</p>` : ''}
             </div>
           </div>
+          <div class="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/25 space-y-1.5">
+            <label class="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
+              <i data-lucide="youtube" class="w-4 h-4"></i> Tautan Link YouTube (Opsional)
+            </label>
+            <input type="url" id="m-youtube-url" value="${escapeHtml(existing?.youtube_url || '')}" placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-white/20 text-sm" />
+            <p class="text-[11px] text-zinc-500 dark:text-white/75">Tautan video pembelajaran YouTube yang dapat langsung diputar peserta di dalam modal fokus pada menu Materi.</p>
+          </div>
           <div class="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/25 space-y-1.5">
             <label class="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
               <i data-lucide="external-link" class="w-4 h-4"></i> Tautan Link CBT (Opsional)
@@ -3001,6 +3319,15 @@ WITH CHECK (bucket_id = 'soal-images');`;
             }
           }
 
+          const rawYt = document.getElementById('m-youtube-url').value.trim();
+          const ytUrl = sanitizeExternalUrl(rawYt);
+          if (rawYt && !ytUrl) {
+            showToast('Format tautan YouTube tidak valid. Gunakan awalan https://', 'warning');
+            btn.disabled = false;
+            btn.textContent = 'Simpan Materi';
+            return;
+          }
+
           const rawCbt = document.getElementById('m-cbt-url').value.trim();
           const cbtUrl = sanitizeExternalUrl(rawCbt);
           if (rawCbt && !cbtUrl) {
@@ -3019,6 +3346,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
             file_pdf_data: pdfData,
             file_word_nama: wordNama,
             file_word_data: wordData,
+            youtube_url: ytUrl,
             cbt_url: cbtUrl
           }, existing?.id || null);
 
@@ -3317,19 +3645,128 @@ WITH CHECK (bucket_id = 'soal-images');`;
     // =========================================================================
     // 12. PANEL PESERTA VIEWS (BERANDA, TO SKD, BELAJAR SUBBAB, MATERI)
     // =========================================================================
+    // State lokal untuk interaksi Roda Drilling SKD di Dashboard Peserta
+    let pesertaWheelViewMode = 'roda'; // 'roda' | 'kluster'
+    let pesertaWheelFilterKat = 'ALL'; // 'ALL' | 'TWK' | 'TIU' | 'TKP'
+    let pesertaSelectedWheelIdx = 0;
+
     function renderPesertaDashboard(main) {
       const myResults = state.hasil_ujian.filter(h => h.peserta_id === state.user.id);
       const bestScore = myResults.length ? Math.max(...myResults.map(r => r.total_skor)) : 0;
       const lulusCount = myResults.filter(r => r.lulus_pg).length;
 
+      // Ambil paket aktif untuk Roda Drilling Peserta
+      const activePakets = state.paket_to.filter(p => p.is_active !== false);
+      const allWheelItems = activePakets.length > 0
+        ? activePakets.slice(0, 12).map((pkt, idx) => {
+            const countS = state.soal.filter(s => s.paket_id === pkt.id).length;
+            const myAttempt = myResults.find(h => h.paket_id === pkt.id);
+            const answeredCount = myAttempt ? Object.keys(myAttempt.jawaban_peserta || {}).length : 0;
+            const progress = countS > 0 ? Math.min(100, Math.round((answeredCount / countS) * 100)) : 0;
+            const labelNum = String(idx + 1).padStart(2, '0');
+            return {
+              id: pkt.id,
+              num: labelNum,
+              kategori: pkt.kategori === 'ALL' ? (idx % 3 === 0 ? 'TWK' : idx % 3 === 1 ? 'TIU' : 'TKP') : pkt.kategori,
+              rawKategori: pkt.kategori,
+              judul: pkt.judul,
+              subbab: pkt.subbab || (pkt.tipe === 'TO_SKD' ? 'Try Out SKD' : 'Latihan Subbab'),
+              deskripsi: pkt.deskripsi || 'Kerjakan sesuai standar waktu dan passing grade BKN terbaru.',
+              totalSoal: countS,
+              answeredCount,
+              progress,
+              isNew: !myAttempt && idx < 4
+            };
+          })
+        : [
+            { id: null, num: '06', kategori: 'TWK', rawKategori: 'TWK', judul: 'Bela Negara', subbab: 'Kartu 06', deskripsi: 'Pemahaman cinta tanah air, kesadaran berbangsa, dan Pancasila.', totalSoal: 30, answeredCount: 0, progress: 0, isNew: true },
+            { id: null, num: '07', kategori: 'TWK', rawKategori: 'TWK', judul: 'Integritas', subbab: 'Kartu 07', deskripsi: 'Kejujuran, konsistensi moral, dan tanggung jawab aparatur.', totalSoal: 30, answeredCount: 0, progress: 0, isNew: true },
+            { id: null, num: '09', kategori: 'TIU', rawKategori: 'TIU', judul: 'Silogisme', subbab: 'Kartu 09', deskripsi: 'Penarikan kesimpulan logis dari beberapa premis pernyataan.', totalSoal: 35, answeredCount: 0, progress: 0, isNew: true },
+            { id: null, num: '10', kategori: 'TIU', rawKategori: 'TIU', judul: 'Deret Angka', subbab: 'Kartu 10', deskripsi: 'Pola bilangan bertingkat, lompat, dan aritmatika cepat.', totalSoal: 35, answeredCount: 0, progress: 0, isNew: false },
+            { id: null, num: '12', kategori: 'TIU', rawKategori: 'TIU', judul: 'Analitik', subbab: 'Kartu 12', deskripsi: 'Penalaran posisi, urutan, dan aturan bersyarat.', totalSoal: 35, answeredCount: 0, progress: 0, isNew: false },
+            { id: null, num: '20', kategori: 'TKP', rawKategori: 'TKP', judul: 'Profesionalisme', subbab: 'Kartu 20', deskripsi: 'Bekerja sesuai standar, tanggung jawab, dan etika jabatan.', totalSoal: 45, answeredCount: 0, progress: 0, isNew: true },
+            { id: null, num: '21', kategori: 'TKP', rawKategori: 'TKP', judul: 'Pelayanan Publik', subbab: 'Kartu 21', deskripsi: 'Orientasi kepuasan masyarakat dengan prosedur yang ramah.', totalSoal: 45, answeredCount: 0, progress: 0, isNew: false },
+            { id: null, num: '24', kategori: 'TKP', rawKategori: 'TKP', judul: 'Jejaring Kerja', subbab: 'Kartu 24', deskripsi: 'Kolaborasi lintas unit dan komunikasi efektif di instansi.', totalSoal: 45, answeredCount: 0, progress: 0, isNew: false }
+          ];
+
+      // Terapkan penyaringan TWK / TIU / TKP / Tampil Semua
+      const wheelItems = allWheelItems.filter(item =>
+        pesertaWheelFilterKat === 'ALL' ||
+        item.kategori === pesertaWheelFilterKat ||
+        item.rawKategori === pesertaWheelFilterKat
+      );
+
+      if (pesertaSelectedWheelIdx >= wheelItems.length) pesertaSelectedWheelIdx = 0;
+      const activeItem = wheelItems[pesertaSelectedWheelIdx] || null;
+
+      // Generator SVG Setengah Lingkaran Roda Drilling
+      const cx = 260, cy = 235, rOuter = 195, rInner = 82;
+      const n = Math.max(1, wheelItems.length);
+      const startDeg = 180;
+      const stepDeg = 180 / n;
+
+      const polar = (r, deg) => {
+        const rad = (deg * Math.PI) / 180;
+        return { x: cx + r * Math.cos(rad), y: cy - r * Math.sin(rad) };
+      };
+
+      const wedgesSvg = wheelItems.map((item, i) => {
+        const a1 = startDeg - i * stepDeg;
+        const a2 = startDeg - (i + 1) * stepDeg;
+        const mid = (a1 + a2) / 2;
+        const p1 = polar(rOuter, a1);
+        const p2 = polar(rOuter, a2);
+        const p3 = polar(rInner, a2);
+        const p4 = polar(rInner, a1);
+        const pText = polar((rOuter + rInner) / 2, mid);
+        const pNew = polar(rOuter + 14, mid);
+        const isSel = i === pesertaSelectedWheelIdx;
+
+        const dPath = [
+          `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`,
+          `A ${rOuter} ${rOuter} 0 0 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+          `L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`,
+          `A ${rInner} ${rInner} 0 0 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)}`,
+          'Z'
+        ].join(' ');
+
+        return `
+          <g class="cursor-pointer group transition-all" data-pwheel-idx="${i}">
+            <path d="${dPath}"
+              fill="${isSel ? 'rgba(250,204,21,0.22)' : 'rgba(255,255,255,0.03)'}"
+              stroke="${isSel ? '#FACC15' : 'rgba(250,204,21,0.25)'}"
+              stroke-width="${isSel ? '2' : '1'}"
+              class="hover:fill-yellow-400/20 transition-all" />
+            <text x="${pText.x.toFixed(1)}" y="${(pText.y - 4).toFixed(1)}" text-anchor="middle"
+              fill="${isSel ? '#FACC15' : '#FFFFFF'}" font-size="11" font-weight="800">${item.num}</text>
+            <text x="${pText.x.toFixed(1)}" y="${(pText.y + 10).toFixed(1)}" text-anchor="middle"
+              fill="rgba(255,255,255,0.75)" font-size="9" font-weight="600">${item.progress}%</text>
+            ${item.isNew ? `
+              <g transform="translate(${pNew.x.toFixed(1)}, ${pNew.y.toFixed(1)}) rotate(${90 - mid})">
+                <rect x="-15" y="-7" width="30" height="13" rx="3" fill="#FACC15" />
+                <text x="0" y="2.5" text-anchor="middle" fill="#09090B" font-size="7" font-weight="900">NEW</text>
+              </g>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      const filterButtons = [
+        { id: 'ALL', label: 'Tampil Semua' },
+        { id: 'TWK', label: 'TWK' },
+        { id: 'TIU', label: 'TIU' },
+        { id: 'TKP', label: 'TKP' }
+      ];
+
       main.innerHTML = `
-        <div class="max-w-5xl mx-auto space-y-6">
+        <div class="max-w-7xl mx-auto space-y-5">
+          <!-- BANNER SAMBUTAN -->
           <div class="rounded-3xl p-6 bg-gradient-to-r from-zinc-950 via-zinc-900 to-[#241E08] text-white border border-yellow-400/35 shadow-xl">
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-yellow-400 text-zinc-950 text-[10px] font-extrabold uppercase tracking-wider mb-2">BRIJ ACADEMY CBT</span>
             <h2 class="font-display font-extrabold text-2xl sm:text-3xl">Halo, <span class="text-yellow-400">${escapeHtml(state.user.nama)}</span>!</h2>
-            <p class="text-sm text-zinc-200 mt-1">Selamat belajar di <strong>BRIJ ACADEMY</strong>. Pilih jendela Try Out SKD, Belajar Per Subbab, atau Materi untuk memulai.</p>
+            <p class="text-sm text-zinc-200 mt-1">Pilih kategori pada <strong>Roda Drilling SKD</strong> di bawah untuk langsung mulai berlatih TWK, TIU, atau TKP.</p>
           </div>
 
+          <!-- 3 KARTU RINGKASAN -->
           <div class="grid grid-cols-3 gap-3 sm:gap-4">
             <div class="glass-panel rounded-2xl p-4 sm:p-5 border-t-4 border-t-yellow-400">
               <p class="text-[11px] font-bold uppercase text-zinc-500 dark:text-zinc-300">Ujian Selesai</p>
@@ -3345,33 +3782,187 @@ WITH CHECK (bucket_id = 'soal-images');`;
             </div>
           </div>
 
-          <div class="glass-panel rounded-2xl p-5 space-y-3">
-            <h3 class="font-display font-bold text-base">Riwayat Hasil Try Out &amp; Latihan Anda</h3>
-            ${myResults.length === 0 ? `
-              <p class="text-sm text-zinc-500 dark:text-zinc-300 py-6 text-center">Anda belum menyelesaikan Try Out. Silakan buka menu <b>Try Out SKD</b>.</p>
-            ` : `
-              <div class="space-y-2.5">
-                ${myResults.map(h => {
-                  const pkt = state.paket_to.find(p => p.id === h.paket_id);
-                  return `
-                    <div class="p-4 rounded-xl border border-zinc-200 dark:border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <p class="font-bold text-sm">${escapeHtml(pkt?.judul || 'Paket Ujian')}</p>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-300">${formatDate(h.selesai_at)} &bull; TWK: <b>${h.skor_twk}</b> | TIU: <b>${h.skor_tiu}</b> | TKP: <b>${h.skor_tkp}</b></p>
-                      </div>
-                      <div class="flex items-center gap-3">
-                        <span class="font-display font-extrabold text-lg text-yellow-600 dark:text-yellow-400">${h.total_skor}</span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${h.lulus_pg ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/20 text-rose-600 dark:text-rose-300'}">${h.lulus_pg ? 'LULUS PG' : 'BELUM PG'}</span>
-                        <button type="button" data-review-hasil="${h.id}" class="px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-yellow-400 text-yellow-400 dark:text-zinc-950 text-xs font-bold">Pembahasan</button>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
+          <!-- AREA RODA DRILLING PESERTA (8 KOLOM) + FOKUS DRILLING & RIWAYAT (4 KOLOM) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <!-- KIRI: RODA DRILLING SKD + MENU PENYARINGAN -->
+            <div class="lg:col-span-8 rounded-2xl bg-[#111115] border border-zinc-800 text-white p-5 flex flex-col justify-between gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider text-zinc-200">
+                    RODA DRILLING SKD &mdash; <span class="text-yellow-400">${wheelItems.length} PAKET ${pesertaWheelFilterKat === 'ALL' ? 'AKTIF' : pesertaWheelFilterKat}</span>
+                  </h3>
+                </div>
+                <!-- Segmented Toggle Kluster | Roda -->
+                <div class="inline-flex items-center p-1 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold self-start sm:self-auto">
+                  <button type="button" id="btn-pmode-kluster" class="px-3 py-1.5 rounded-lg transition-all ${pesertaWheelViewMode === 'kluster' ? 'bg-yellow-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">Kluster</button>
+                  <button type="button" id="btn-pmode-roda" class="px-3 py-1.5 rounded-lg transition-all ${pesertaWheelViewMode === 'roda' ? 'bg-yellow-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">Roda</button>
+                </div>
               </div>
-            `}
+
+              <!-- MENU PENYARINGAN: TAMPIL SEMUA / TWK / TIU / TKP -->
+              <div class="flex flex-wrap items-center gap-2">
+                ${filterButtons.map(f => `
+                  <button type="button" data-pfilter-kat="${f.id}"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                      pesertaWheelFilterKat === f.id
+                        ? 'bg-yellow-400 text-zinc-950 border-yellow-400 shadow'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-yellow-400/50 hover:text-yellow-300'
+                    }">
+                    ${f.label}
+                  </button>
+                `).join('')}
+              </div>
+
+              ${wheelItems.length === 0 ? `
+                <div class="py-12 text-center text-sm text-zinc-400">
+                  Belum ada paket aktif untuk kategori <strong class="text-yellow-400">${pesertaWheelFilterKat}</strong>.
+                </div>
+              ` : (pesertaWheelViewMode === 'roda' ? `
+                <!-- Visualisasi SVG Setengah Lingkaran Roda Drilling -->
+                <div class="flex items-center justify-center overflow-x-auto py-2">
+                  <svg viewBox="0 0 520 250" class="w-full max-w-[560px] h-auto select-none">
+                    <defs>
+                      <radialGradient id="hexGlowPeserta" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#FACC15" stop-opacity="0.35" />
+                        <stop offset="100%" stop-color="#FACC15" stop-opacity="0.02" />
+                      </radialGradient>
+                    </defs>
+                    ${wedgesSvg}
+                    <!-- Pusat Hexagon Emas -->
+                    <polygon points="${cx},${cy - 48} ${cx + 42},${cy - 24} ${cx + 42},${cy + 24} ${cx},${cy + 48} ${cx - 42},${cy + 24} ${cx - 42},${cy - 24}"
+                      fill="url(#hexGlowPeserta)" stroke="#FACC15" stroke-width="2" />
+                    <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#FACC15" font-size="11" font-weight="900">${pesertaWheelFilterKat === 'ALL' ? 'SKD' : pesertaWheelFilterKat}</text>
+                    <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="700">DRILLING</text>
+                    ${pesertaWheelFilterKat === 'ALL' ? `
+                      <text x="22" y="218" fill="#FACC15" font-size="11" font-weight="800" transform="rotate(-90 22 218)">TWK</text>
+                      <text x="${cx}" y="22" text-anchor="middle" fill="#FACC15" font-size="11" font-weight="800">TIU</text>
+                      <text x="498" y="218" fill="#FACC15" font-size="11" font-weight="800" transform="rotate(90 498 218)">TKP</text>
+                    ` : ''}
+                  </svg>
+                </div>
+              ` : `
+                <!-- Mode Tampilan Kluster (Grid Kartu) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-2">
+                  ${wheelItems.map((item, i) => `
+                    <button type="button" data-pwheel-idx="${i}" class="p-3 rounded-xl border text-left transition-all ${i === pesertaSelectedWheelIdx ? 'bg-yellow-400/15 border-yellow-400 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-yellow-400/50'}">
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-bold text-yellow-400">${item.kategori}</span>
+                        ${item.isNew ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-zinc-950 text-[8px] font-black">NEW</span>` : ''}
+                      </div>
+                      <p class="font-bold text-xs truncate">${escapeHtml(item.judul)}</p>
+                      <p class="text-[10px] text-zinc-400 mt-0.5">${item.totalSoal} Soal &bull; ${item.progress}%</p>
+                    </button>
+                  `).join('')}
+                </div>
+              `)}
+
+              <!-- Akses Cepat Menu Peserta -->
+              <div class="grid grid-cols-3 gap-2.5 pt-3 border-t border-zinc-800/80">
+                <button type="button" id="pqa-to" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-yellow-400"></i> Try Out SKD
+                </button>
+                <button type="button" id="pqa-subbab" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="brain-circuit" class="w-3.5 h-3.5 text-yellow-400"></i> Belajar Subbab
+                </button>
+                <button type="button" id="pqa-materi" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all">
+                  <i data-lucide="book-open-text" class="w-3.5 h-3.5 text-yellow-400"></i> Materi SKD
+                </button>
+              </div>
+            </div>
+
+            <!-- KANAN: KARTU FOKUS DRILLING + RIWAYAT -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+              <div class="rounded-2xl bg-[#111115] border border-zinc-800 text-white p-5 space-y-4">
+                ${activeItem ? `
+                  <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
+                    <span class="px-2 py-0.5 rounded bg-yellow-400/15 text-yellow-400 border border-yellow-400/30">DRILLING SKD</span>
+                    <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">${escapeHtml(activeItem.kategori)}</span>
+                    <span class="text-zinc-400">Kartu ${activeItem.num} &bull; ${activeItem.totalSoal} soal</span>
+                  </div>
+                  <div>
+                    <h3 class="font-display font-extrabold text-xl text-white">${escapeHtml(activeItem.judul)}</h3>
+                    <p class="text-xs text-zinc-400 mt-1 leading-relaxed">${escapeHtml(activeItem.deskripsi)}</p>
+                  </div>
+                  <div class="flex items-center gap-3.5 py-1">
+                    <svg class="w-11 h-11 text-zinc-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                      <polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2" />
+                    </svg>
+                    <div>
+                      <p class="font-display font-extrabold text-3xl text-white leading-none">${activeItem.progress}%</p>
+                      <p class="text-[11px] text-zinc-400 mt-1">${activeItem.answeredCount} dari ${activeItem.totalSoal} soal &bull; ${activeItem.progress > 0 ? 'Sudah dikerjakan' : 'Siap dikerjakan'}</p>
+                    </div>
+                  </div>
+                  <button type="button" id="btn-pstart-focus-drilling" class="w-full py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-display font-extrabold text-sm shadow-lg shadow-yellow-400/20 flex items-center justify-center gap-2 transition-all">
+                    Mulai drilling &rarr;
+                  </button>
+                ` : `
+                  <p class="text-xs text-zinc-400 text-center py-6">Pilih kategori lain untuk melihat fokus drilling.</p>
+                `}
+              </div>
+
+              <!-- Riwayat Hasil Try Out & Latihan -->
+              <div class="rounded-2xl bg-white dark:bg-[#16161B] border border-zinc-200 dark:border-zinc-800 p-4 flex-1 space-y-3">
+                <h3 class="font-display font-bold text-sm text-zinc-950 dark:text-white">Riwayat Hasil Anda</h3>
+                ${myResults.length === 0 ? `
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 py-4 text-center">Belum ada riwayat ujian.</p>
+                ` : `
+                  <div class="space-y-2">
+                    ${myResults.slice(0, 4).map(h => {
+                      const pkt = state.paket_to.find(p => p.id === h.paket_id);
+                      return `
+                        <div class="p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+                          <div class="min-w-0">
+                            <p class="font-bold text-xs truncate text-zinc-900 dark:text-white">${escapeHtml(pkt?.judul || 'Paket Ujian')}</p>
+                            <p class="text-[10px] text-zinc-500 dark:text-zinc-400">${h.total_skor} pt &bull; ${h.lulus_pg ? 'LULUS PG' : 'BELUM PG'}</p>
+                          </div>
+                          <button type="button" data-review-hasil="${h.id}" class="px-2.5 py-1 rounded-lg bg-zinc-950 dark:bg-yellow-400 text-yellow-400 dark:text-zinc-950 text-[10px] font-bold shrink-0">Bahas</button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
           </div>
         </div>
       `;
+
+      // Event Listeners
+      document.getElementById('btn-pmode-kluster').onclick = () => { pesertaWheelViewMode = 'kluster'; renderPesertaDashboard(main); renderIcons(); };
+      document.getElementById('btn-pmode-roda').onclick = () => { pesertaWheelViewMode = 'roda'; renderPesertaDashboard(main); renderIcons(); };
+
+      main.querySelectorAll('[data-pfilter-kat]').forEach(btn => {
+        btn.onclick = () => {
+          pesertaWheelFilterKat = btn.dataset.pfilterKat;
+          pesertaSelectedWheelIdx = 0;
+          renderPesertaDashboard(main);
+          renderIcons();
+        };
+      });
+
+      main.querySelectorAll('[data-pwheel-idx]').forEach(el => {
+        el.onclick = () => {
+          pesertaSelectedWheelIdx = parseInt(el.dataset.pwheelIdx, 10);
+          renderPesertaDashboard(main);
+          renderIcons();
+        };
+      });
+
+      const btnStart = document.getElementById('btn-pstart-focus-drilling');
+      if (btnStart && activeItem) {
+        btnStart.onclick = () => {
+          if (activeItem.id && state.soal.some(s => s.paket_id === activeItem.id)) {
+            startCbtSession(activeItem.id);
+          } else {
+            state.activeTab = 'to_skd';
+            renderAppShell();
+          }
+        };
+      }
+
+      document.getElementById('pqa-to').onclick = () => { state.activeTab = 'to_skd'; renderAppShell(); };
+      document.getElementById('pqa-subbab').onclick = () => { state.activeTab = 'subbab'; renderAppShell(); };
+      document.getElementById('pqa-materi').onclick = () => { state.activeTab = 'materi'; renderAppShell(); };
 
       main.querySelectorAll('[data-review-hasil]').forEach(btn => {
         btn.onclick = () => {
@@ -3502,59 +4093,205 @@ WITH CHECK (bucket_id = 'soal-images');`;
       main.querySelectorAll('[data-start-paket]').forEach(b => b.onclick = () => startCbtSession(b.dataset.startPaket));
     }
 
+    // State lokal untuk interaksi Roda Materi SKD
+    let materiWheelViewMode = 'roda'; // 'roda' | 'kluster'
+    let materiSelectedWheelIdx = 0;
+
     function renderPesertaMateri(main) {
       const list = state.materi.filter(m => state.materiFilterKat === 'ALL' || m.kategori === state.materiFilterKat);
+      if (materiSelectedWheelIdx >= list.length) materiSelectedWheelIdx = 0;
+      const activeMateri = list[materiSelectedWheelIdx] || null;
+
+      // Generator SVG Setengah Lingkaran Roda Materi
+      const cx = 260, cy = 235, rOuter = 195, rInner = 82;
+      const n = Math.max(1, list.length);
+      const startDeg = 180;
+      const stepDeg = 180 / n;
+
+      const polar = (r, deg) => {
+        const rad = (deg * Math.PI) / 180;
+        return { x: cx + r * Math.cos(rad), y: cy - r * Math.sin(rad) };
+      };
+
+      const wedgesSvg = list.map((m, i) => {
+        const a1 = startDeg - i * stepDeg;
+        const a2 = startDeg - (i + 1) * stepDeg;
+        const mid = (a1 + a2) / 2;
+        const p1 = polar(rOuter, a1);
+        const p2 = polar(rOuter, a2);
+        const p3 = polar(rInner, a2);
+        const p4 = polar(rInner, a1);
+        const pText = polar((rOuter + rInner) / 2, mid);
+        const pBadge = polar(rOuter + 14, mid);
+        const isSel = i === materiSelectedWheelIdx;
+        const numLabel = String(i + 1).padStart(2, '0');
+        const hasVideo = !!sanitizeExternalUrl(m.youtube_url);
+
+        const dPath = [
+          `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`,
+          `A ${rOuter} ${rOuter} 0 0 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+          `L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`,
+          `A ${rInner} ${rInner} 0 0 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)}`,
+          'Z'
+        ].join(' ');
+
+        return `
+          <g class="cursor-pointer group transition-all" data-mwheel-idx="${i}">
+            <path d="${dPath}"
+              fill="${isSel ? 'rgba(250,204,21,0.22)' : 'rgba(255,255,255,0.03)'}"
+              stroke="${isSel ? '#FACC15' : 'rgba(250,204,21,0.25)'}"
+              stroke-width="${isSel ? '2' : '1'}"
+              class="hover:fill-yellow-400/20 transition-all" />
+            <text x="${pText.x.toFixed(1)}" y="${(pText.y - 4).toFixed(1)}" text-anchor="middle"
+              fill="${isSel ? '#FACC15' : '#FFFFFF'}" font-size="11" font-weight="800">${numLabel}</text>
+            <text x="${pText.x.toFixed(1)}" y="${(pText.y + 10).toFixed(1)}" text-anchor="middle"
+              fill="rgba(255,255,255,0.75)" font-size="8.5" font-weight="700">${escapeHtml(m.kategori)}</text>
+            ${hasVideo ? `
+              <g transform="translate(${pBadge.x.toFixed(1)}, ${pBadge.y.toFixed(1)}) rotate(${90 - mid})">
+                <rect x="-15" y="-7" width="30" height="13" rx="3" fill="#E11D48" />
+                <text x="0" y="2.5" text-anchor="middle" fill="#FFFFFF" font-size="6.5" font-weight="900">VID</text>
+              </g>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      const filterButtons = [
+        { id: 'ALL', label: 'Tampil Semua' },
+        { id: 'TWK', label: 'TWK' },
+        { id: 'TIU', label: 'TIU' },
+        { id: 'TKP', label: 'TKP' }
+      ];
+
       main.innerHTML = `
-        <div class="max-w-5xl mx-auto space-y-5">
+        <div class="max-w-7xl mx-auto space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="font-display font-extrabold text-2xl">Jendela Materi TWK, TIU &amp; TKP</h2>
-              <p class="text-sm text-zinc-600 dark:text-zinc-300">Pelajari atau unduh modul PDF &amp; Word (.docx) terpisah berdasarkan subbab.</p>
+              <p class="text-sm text-zinc-600 dark:text-zinc-300">Pilih subbab pada <strong>Roda Materi</strong> untuk membaca modul PDF, Word, atau menonton video pembelajaran.</p>
             </div>
-            <div class="flex gap-1.5">
-              ${['ALL', 'TWK', 'TIU', 'TKP'].map(k => `
-                <button type="button" data-fmat="${k}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${state.materiFilterKat === k ? 'bg-zinc-950 dark:bg-yellow-400 text-yellow-400 dark:text-zinc-950' : 'glass-panel text-zinc-700 dark:text-zinc-200'}">${k}</button>
+            <div class="flex flex-wrap gap-1.5">
+              ${filterButtons.map(f => `
+                <button type="button" data-fmat="${f.id}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${state.materiFilterKat === f.id ? 'bg-zinc-950 dark:bg-yellow-400 text-yellow-400 dark:text-zinc-950 shadow' : 'glass-panel text-zinc-700 dark:text-zinc-200 hover:border-yellow-400/50'}">${f.label}</button>
               `).join('')}
             </div>
           </div>
 
-          ${list.length === 0 ? `<div class="glass-panel rounded-2xl p-10 text-center text-zinc-500 dark:text-zinc-300">Belum ada materi pada kategori ini.</div>` : `
-            <div class="grid sm:grid-cols-2 gap-4">
-              ${list.map(m => {
-                const cbtUrl = sanitizeExternalUrl(m.cbt_url);
-                return `
-                <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border-l-4 border-l-yellow-400">
-                  <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                      ${kategoriBadge(m.kategori)}
-                      <span class="text-xs font-bold text-yellow-700 dark:text-yellow-400">${escapeHtml(m.subbab)}</span>
-                    </div>
-                    <h3 class="font-display font-bold text-base">${escapeHtml(m.judul)}</h3>
-                    <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">${escapeHtml(m.ringkasan || '-')}</p>
-                  </div>
-                  <div class="flex flex-wrap gap-2 pt-3 border-t border-zinc-200 dark:border-white/15">
-                    ${m.file_pdf_data ? `
-                      <a href="${escapeHtml(m.file_pdf_data)}" target="_blank" download="${escapeHtml(m.file_pdf_nama || 'Materi.pdf')}" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all">
-                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Buka / Unduh PDF
-                      </a>` : ''}
-                    ${m.file_word_data ? `
-                      <a href="${escapeHtml(m.file_word_data)}" target="_blank" download="${escapeHtml(m.file_word_nama || 'Materi.docx')}" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-950 dark:bg-yellow-400 hover:brightness-110 text-yellow-400 dark:text-zinc-950 text-xs font-bold transition-all">
-                        <i data-lucide="file-type-2" class="w-3.5 h-3.5"></i> Unduh Word (.docx)
-                      </a>` : ''}
-                    ${cbtUrl ? `
-                      <a href="${escapeHtml(cbtUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
-                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Link CBT
-                      </a>` : ''}
-                    ${(!m.file_pdf_data && !m.file_word_data && !cbtUrl) ? `<span class="text-xs text-zinc-400">Belum ada lampiran file atau tautan.</span>` : ''}
+          ${list.length === 0 ? `
+            <div class="glass-panel rounded-2xl p-10 text-center text-zinc-500 dark:text-zinc-300">Belum ada materi pada kategori ini.</div>
+          ` : `
+            <!-- AREA RODA MATERI (8 KOLOM) + DETAIL FOKUS MATERI (4 KOLOM) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <!-- KIRI: RODA MATERI SKD -->
+              <div class="lg:col-span-8 rounded-2xl bg-[#111115] border border-zinc-800 text-white p-5 flex flex-col justify-between gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <h3 class="font-display font-extrabold text-xs sm:text-sm uppercase tracking-wider text-zinc-200">
+                    RODA MATERI SKD &mdash; <span class="text-yellow-400">${list.length} MODUL ${state.materiFilterKat === 'ALL' ? 'TERSEDIA' : state.materiFilterKat}</span>
+                  </h3>
+                  <div class="inline-flex items-center p-1 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold">
+                    <button type="button" id="btn-mmode-kluster" class="px-3 py-1.5 rounded-lg transition-all ${materiWheelViewMode === 'kluster' ? 'bg-yellow-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">Kluster</button>
+                    <button type="button" id="btn-mmode-roda" class="px-3 py-1.5 rounded-lg transition-all ${materiWheelViewMode === 'roda' ? 'bg-yellow-400 text-zinc-950' : 'text-zinc-400 hover:text-white'}">Roda</button>
                   </div>
                 </div>
-              `;
-              }).join('')}
+
+                ${materiWheelViewMode === 'roda' ? `
+                  <div class="flex items-center justify-center overflow-x-auto py-2">
+                    <svg viewBox="0 0 520 250" class="w-full max-w-[560px] h-auto select-none">
+                      <defs>
+                        <radialGradient id="hexGlowMateri" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stop-color="#FACC15" stop-opacity="0.35" />
+                          <stop offset="100%" stop-color="#FACC15" stop-opacity="0.02" />
+                        </radialGradient>
+                      </defs>
+                      ${wedgesSvg}
+                      <polygon points="${cx},${cy - 48} ${cx + 42},${cy - 24} ${cx + 42},${cy + 24} ${cx},${cy + 48} ${cx - 42},${cy + 24} ${cx - 42},${cy - 24}"
+                        fill="url(#hexGlowMateri)" stroke="#FACC15" stroke-width="2" />
+                      <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#FACC15" font-size="11" font-weight="900">${state.materiFilterKat === 'ALL' ? 'SKD' : state.materiFilterKat}</text>
+                      <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="700">MATERI</text>
+                    </svg>
+                  </div>
+                ` : `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 py-2">
+                    ${list.map((m, i) => `
+                      <button type="button" data-mwheel-idx="${i}" class="p-3 rounded-xl border text-left transition-all ${i === materiSelectedWheelIdx ? 'bg-yellow-400/15 border-yellow-400 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-yellow-400/50'}">
+                        <div class="flex items-center justify-between mb-1">
+                          <span class="text-[10px] font-bold text-yellow-400">${escapeHtml(m.kategori)}</span>
+                          <span class="text-[10px] text-zinc-400">${escapeHtml(m.subbab)}</span>
+                        </div>
+                        <p class="font-bold text-xs truncate">${escapeHtml(m.judul)}</p>
+                      </button>
+                    `).join('')}
+                  </div>
+                `}
+
+                <p class="text-[11px] text-zinc-400 text-center pt-2 border-t border-zinc-800/80">
+                  Klik nomor juring pada roda untuk membuka detail &amp; tombol unduh materi di panel kanan.
+                </p>
+              </div>
+
+              <!-- KANAN: KARTU FOKUS MATERI TERPILIH -->
+              <div class="lg:col-span-4 rounded-2xl bg-[#111115] border border-zinc-800 text-white p-5 flex flex-col justify-between gap-4">
+                ${activeMateri ? (() => {
+                  const cbtUrl = sanitizeExternalUrl(activeMateri.cbt_url);
+                  const ytUrl = sanitizeExternalUrl(activeMateri.youtube_url);
+                  const numStr = String(materiSelectedWheelIdx + 1).padStart(2, '0');
+                  return `
+                    <div class="space-y-3">
+                      <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
+                        <span class="px-2 py-0.5 rounded bg-yellow-400/15 text-yellow-400 border border-yellow-400/30">MODUL ${numStr}</span>
+                        <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200">${escapeHtml(activeMateri.kategori)}</span>
+                        <span class="text-zinc-400 truncate">${escapeHtml(activeMateri.subbab)}</span>
+                      </div>
+                      <h3 class="font-display font-extrabold text-xl leading-snug text-white">${escapeHtml(activeMateri.judul)}</h3>
+                      <p class="text-xs text-zinc-300 leading-relaxed">${escapeHtml(activeMateri.ringkasan || 'Pelajari materi ini untuk memperkuat pemahaman subbab SKD.')}</p>
+                    </div>
+
+                    <div class="space-y-2 pt-3 border-t border-zinc-800">
+                      ${activeMateri.file_pdf_data ? `
+                        <a href="${escapeHtml(activeMateri.file_pdf_data)}" target="_blank" download="${escapeHtml(activeMateri.file_pdf_nama || 'Materi.pdf')}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all">
+                          <i data-lucide="file-text" class="w-4 h-4"></i> Buka / Unduh PDF
+                        </a>` : ''}
+                      ${activeMateri.file_word_data ? `
+                        <a href="${escapeHtml(activeMateri.file_word_data)}" target="_blank" download="${escapeHtml(activeMateri.file_word_nama || 'Materi.docx')}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 text-xs font-extrabold transition-all">
+                          <i data-lucide="file-type-2" class="w-4 h-4"></i> Unduh Word (.docx)
+                        </a>` : ''}
+                      ${ytUrl ? `
+                        <button type="button" data-play-yt="${escapeHtml(ytUrl)}" data-yt-title="${escapeHtml(activeMateri.judul)}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition-all">
+                          <i data-lucide="youtube" class="w-4 h-4"></i> Putar Video YouTube
+                        </button>` : ''}
+                      ${cbtUrl ? `
+                        <a href="${escapeHtml(cbtUrl)}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all">
+                          <i data-lucide="external-link" class="w-4 h-4"></i> Buka Link CBT
+                        </a>` : ''}
+                      ${(!activeMateri.file_pdf_data && !activeMateri.file_word_data && !cbtUrl && !ytUrl) ? `
+                        <p class="text-xs text-zinc-400 text-center py-2">Belum ada lampiran file atau tautan pada modul ini.</p>` : ''}
+                    </div>
+                  `;
+                })() : ''}
+              </div>
             </div>
           `}
         </div>
       `;
-      main.querySelectorAll('[data-fmat]').forEach(b => b.onclick = () => { state.materiFilterKat = b.dataset.fmat; renderTabContent(); });
+
+      // Event Listeners
+      main.querySelectorAll('[data-fmat]').forEach(b => b.onclick = () => {
+        state.materiFilterKat = b.dataset.fmat;
+        materiSelectedWheelIdx = 0;
+        renderTabContent();
+      });
+      const btnKluster = document.getElementById('btn-mmode-kluster');
+      const btnRoda = document.getElementById('btn-mmode-roda');
+      if (btnKluster) btnKluster.onclick = () => { materiWheelViewMode = 'kluster'; renderPesertaMateri(main); renderIcons(); };
+      if (btnRoda) btnRoda.onclick = () => { materiWheelViewMode = 'roda'; renderPesertaMateri(main); renderIcons(); };
+
+      main.querySelectorAll('[data-mwheel-idx]').forEach(el => {
+        el.onclick = () => {
+          materiSelectedWheelIdx = parseInt(el.dataset.mwheelIdx, 10);
+          renderPesertaMateri(main);
+          renderIcons();
+        };
+      });
+      main.querySelectorAll('[data-play-yt]').forEach(b => b.onclick = () => openYouTubeModal(b.dataset.playYt, b.dataset.ytTitle));
     }
 
     // =========================================================================
@@ -3679,7 +4416,7 @@ WITH CHECK (bucket_id = 'soal-images');`;
                   <h3 class="font-display font-bold text-xs uppercase tracking-wider">Navigasi Soal</h3>
                   <span class="px-2 py-0.5 rounded-md bg-zinc-950 text-yellow-400 dark:bg-yellow-400/20 dark:text-yellow-300 text-[10px] font-bold">${Object.keys(answers).length}/${questions.length}</span>
                 </div>
-                <div class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-1.5 max-h-64 overflow-y-auto pr-1">
+                <div class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-1.5 max-h-[calc(100vh-13rem)] overflow-y-auto pr-1">
                   ${questions.map((item, i) => {
                     const ans = !!answers[item.id];
                     const dbt = !!doubts[item.id];
